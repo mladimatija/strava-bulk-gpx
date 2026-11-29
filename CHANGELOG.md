@@ -8,6 +8,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 - **File names were dated in UTC.** Zips, merged files and CSVs took their date from `toISOString()`, so east of Greenwich a file saved in the morning carried yesterday's date (until 09:00 in Tokyo) and west of it an evening file carried tomorrow's. They now use the local calendar day.
 - **A folder backup's CSV listed only the last run.** Every run wrote `strava_activities_<date>.csv` with just its own files, so **Retry N failed** - or a second backup the same day - replaced the full list with a partial one. The folder now keeps one undated `strava_activities.csv` that each run adds to: rows are matched by file, so a file written again replaces its row and new files are appended, and columns are matched by header.
+- **Cancel did nothing for a one-activity download.** **Download selected** with a single activity ran without the cancel signal, so it could not be stopped - including while it waited out a rate limit, which can take minutes. It now cancels at once, and nothing is saved.
 
 ## [1.5.0] - 2026-11-27
 

@@ -185,10 +185,14 @@ function renderRowControls(row: HTMLTableRowElement): void {
 		let waited = false;
 		btn.title = t('rowButtonTitle', formatLabel(format));
 		try {
-			await downloadSingle(a, format, STATE.names, trim, (ev) => {
-				if (STATE.busy || ev.stage !== 'throttled') return;
-				waited = true;
-				showProgress(ev, '');
+			await downloadSingle(a, format, {
+				names: STATE.names,
+				trimRadius: trim,
+				onProgress: (ev) => {
+					if (STATE.busy || ev.stage !== 'throttled') return;
+					waited = true;
+					showProgress(ev, '');
+				},
 			});
 			// A trimmed file isn't a backup of the activity.
 			if (trim === 0) rememberExports([a.id], format);
