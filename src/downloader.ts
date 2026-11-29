@@ -11,9 +11,9 @@
 // browser auto-attaches the user's session cookies - no cookie permission or
 // host_permissions needed.
 
-import { activitiesCsv } from './csv.ts';
+import { activitiesCsv, mergeCsv } from './csv.ts';
 import { localDate } from './dates.ts';
-import { existingSize, writeFile } from './folder.ts';
+import { existingSize, readTextFile, writeFile } from './folder.ts';
 import { t } from './i18n.ts';
 import { mergeGeoJson, mergeGpxDocuments, mergeTcxDocuments, type MergeSource } from './merge.ts';
 import { trimGpx, trimTcx } from './trim.ts';
@@ -566,13 +566,21 @@ export async function downloadBulk(
 	return { ok, failed: everyFailure, parts: saved };
 }
 
+/**
+ * Name of a backup folder's activity list. Undated, unlike a download's: the
+ * folder keeps one list, which every run adds to.
+ */
+export const FOLDER_CSV_NAME = 'strava_activities.csv';
+
 /** Record folder exports in batches of this many, so history isn't rewritten per file. */
 const FOLDER_SAVED_BATCH = 25;
 
 /**
  * Folder backup: fetch every selected activity's export and write each file
- * straight into `dir` (a folder the user picked) as it arrives, then a
- * `strava_activities_<date>.csv` listing what was written. Nothing is zipped
+ * straight into `dir` (a folder the user picked) as it arrives, then adds
+ * them to the folder's `strava_activities.csv` - one list of everything the
+ * folder holds, kept across runs (see {@link mergeCsv}), so a Retry or a
+ * later backup doesn't replace it with its own files only. Nothing is zipped
  * and nothing accumulates in memory, so it suits backups of any size; with
  * the Sport folders naming, real subfolders are created.
  *
@@ -594,7 +602,8 @@ export async function downloadToFolder(
 	const { names = 'id', trimRadius = 0, onSaved } = options;
 	if (activities.length === 0) return { ok: 0, failed: [], parts: 0 };
 
-	const used = new Set<string>();
+	// The list's name is reserved so no activity file can take it.
+	const used = new Set<string>([FOLDER_CSV_NAME]);
 	const files = new Map<string, string>();
 	let unreported: string[] = [];
 	const report = (): void => {
@@ -626,7 +635,8 @@ export async function downloadToFolder(
 		activities.filter((a) => files.has(a.id)),
 		files,
 	);
-	await writeFile(dir, `strava_activities_${localDate()}.csv`, csv);
+	const listed = await readTextFile(dir, FOLDER_CSV_NAME);
+	await writeFile(dir, FOLDER_CSV_NAME, listed === null ? csv : mergeCsv(listed, csv));
 	return { ok: files.size, failed, parts: 0 };
 }
 

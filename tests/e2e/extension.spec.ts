@@ -1926,7 +1926,7 @@ test.describe('saving to a folder', () => {
 
 		const files = await privateFolderFiles(extensionPage);
 		const csvName = Object.keys(files).find((name) => name.endsWith('.csv'))!;
-		expect(csvName).toMatch(/^strava_activities_\d{4}-\d{2}-\d{2}\.csv$/);
+		expect(csvName).toBe('strava_activities.csv');
 		expect(Object.keys(files).sort()).toEqual(
 			[
 				'Run/9000000003_Morning Run.gpx',
@@ -2010,6 +2010,13 @@ test.describe('saving to a folder', () => {
 		await expect(status).toHaveText('Saved 1 activities to the folder.');
 		expect(await gpxCount()).toBe(3);
 		expect(downloads).toBe(0);
+		// The folder's list covers both runs, not just the retried file.
+		const listed = csvLines((await privateFolderFiles(extensionPage))['strava_activities.csv']!);
+		expect(listed.slice(1).map((line) => line.split(',')[2])).toEqual([
+			'strava_9000000001.gpx',
+			'strava_9000000003.gpx',
+			'strava_9000000002.gpx',
+		]);
 	});
 
 	test('Cancel keeps the files already written and says how many', async ({ extensionPage }) => {
