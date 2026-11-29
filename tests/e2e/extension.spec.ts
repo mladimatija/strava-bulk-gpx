@@ -1819,6 +1819,32 @@ test.describe('single downloads, rate limits', () => {
 	});
 });
 
+test.describe('row button label', () => {
+	test('a row download that outlasts a format change comes back with the new format', async ({ extensionPage }) => {
+		let release: () => void = () => undefined;
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			await held;
+			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: gpxBody('9000000001') });
+		});
+		const button = extensionPage.locator('.sbgx-btn-row').first();
+		const { name } = await downloadFrom(extensionPage, async () => {
+			await button.click();
+			await expect(button).toHaveText('…');
+			await extensionPage.locator('select[data-role="format"]').selectOption('tcx');
+			// The busy button keeps its spinner; the others re-label at once.
+			await expect(button).toHaveText('…');
+			await expect(extensionPage.locator('.sbgx-btn-row').nth(1)).toHaveText('TCX');
+			release();
+		});
+		// The file is the GPX that was asked for; the button names what a click fetches now.
+		expect(name).toBe('strava_9000000001.gpx');
+		await expect(button).toHaveText('TCX');
+		await expect(button).toBeEnabled();
+		await expect(button).toHaveAttribute('title', /TCX/);
+	});
+});
+
 test.describe('cancelling a one-activity download', () => {
 	test('Cancel stops a lone download while it waits out a rate limit', async ({ extensionPage }) => {
 		let hits = 0;
