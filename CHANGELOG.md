@@ -10,6 +10,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **A folder backup's CSV listed only the last run.** Every run wrote `strava_activities_<date>.csv` with just its own files, so **Retry N failed** - or a second backup the same day - replaced the full list with a partial one. The folder now keeps one undated `strava_activities.csv` that each run adds to: rows are matched by file, so a file written again replaces its row and new files are appended, and columns are matched by header.
 - **Cancel did nothing for a one-activity download.** **Download selected** with a single activity ran without the cancel signal, so it could not be stopped - including while it waited out a rate limit, which can take minutes. It now cancels at once, and nothing is saved.
 - **A row button could show the wrong format.** Switching the format while a row's download was running left that button labelled with the old format once it finished, though a click fetched the new one.
+- **"Saved 1 activities."** Messages with a count now have a singular form in every language ("Saved 1 activity.", "1 Aktivität gespeichert."), chosen with `Intl.PluralRules` for the language the messages are in. Czech, Polish and Russian, which have more than two forms, word their plural count-neutrally ("Uloženo aktivit: 3."). The new strings are machine-translated, like the rest.
 
 ## [1.5.0] - 2026-11-27
 

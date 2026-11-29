@@ -587,5 +587,146 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "de"
+	},
+	"preparingDownloadsOne": {
+		"message": "$COUNT$ Download wird vorbereitet …",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "$COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "Zusammengeführte GPX mit $COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Liste mit $COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "$COUNT$ Aktivität als exportiert markiert ($FORMAT$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Eine Aktivität aus $COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "Zusammengeführte TCX mit $COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "$COUNT$ Aktivität von $PAGES$ Seiten hinzugefügt.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Gestoppt - bisher $COUNT$ Aktivität hinzugefügt.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "$COUNT$ Aktivität ohne GPS abgewählt - für sie gibt es keinen $FORMAT$-Export, nur Original.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Abgebrochen - $COUNT$ ZIP-Teil wurde bereits gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "GeoJSON mit $COUNT$ Aktivität gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "$COUNT$ Aktivität im Ordner gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Abgebrochen - $COUNT$ Datei wurde bereits im Ordner gespeichert.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
 	}
 }

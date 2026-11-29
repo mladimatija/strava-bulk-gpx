@@ -200,7 +200,7 @@ btn.textContent = t('downloadSelected');
 setStatus(t('downloadingProgress', [String(completed), String(total)]), 'info', { spinner: true });
 ```
 
-`MessageKey` in `src/i18n.ts` is the compile-time check: a typo in a key is a TypeScript error, not a silent runtime empty-string. It comes from `src/i18n-messages.ts`, which `npm run i18n` generates from `_locales/en/messages.json` - run it after adding or changing an English message. A unit test fails when the generated file is out of date, when a locale is missing a message, or when a translation's `$PLACEHOLDER$`s differ from the English one's.
+`MessageKey` in `src/i18n.ts` is the compile-time check: a typo in a key is a TypeScript error, not a silent runtime empty-string. It comes from `src/i18n-messages.ts`, which `npm run i18n` generates from `_locales/en/messages.json` - run it after adding or changing an English message. Chrome's i18n has no plurals, so messages that count things have a `…One` twin (`savedActivities` / `savedActivitiesOne`) and `tn()` picks between them with `Intl.PluralRules` for the language named in the `pluralLocale` message - see `_locales/README.md`. A unit test fails when the generated file is out of date, when a locale is missing a message, or when a translation's `$PLACEHOLDER$`s differ from the English one's.
 
 See [`_locales/README.md`](_locales/README.md) for the list of shipped locales and how to add a new one.
 

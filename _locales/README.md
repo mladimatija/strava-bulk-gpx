@@ -34,7 +34,7 @@ If `chrome.i18n.getMessage` is unavailable at runtime for any reason (a known ed
 
 1. Pick the right [Chrome locale code](https://developer.chrome.com/docs/extensions/reference/api/i18n#locales) (underscores, not hyphens - `pt_BR`, not `pt-BR`).
 2. Copy `_locales/en/messages.json` to `_locales/<code>/messages.json`.
-3. Translate each `message` value. Leave keys, `placeholders`, and `description` fields alone - those are not user-facing. The `$NAME$` tokens inside messages must stay verbatim; they get replaced at runtime with values like activity counts and ids.
+3. Translate each `message` value. Messages that count things come in pairs: `savedActivities` ("Saved 5 activities.") and `savedActivitiesOne` ("Saved 1 activity."). The `…One` text is shown for the counts your language treats as singular, according to the language tag in `pluralLocale` - set that to your locale (`de`, `pt-BR`). If your language has no separate singular (Japanese, Chinese), repeat the plural text; if it has more than two forms (Czech, Polish, Russian), word the plural so it reads right for every other count - "Uloženo aktivit: 3." rather than a noun whose ending depends on the number. Leave keys, `placeholders`, and `description` fields alone - those are not user-facing. The `$NAME$` tokens inside messages must stay verbatim; they get replaced at runtime with values like activity counts and ids.
 4. Test in Chrome: change your browser language (chrome://settings/languages → move your locale to the top), reload the extension, visit Strava's My Activities page, confirm the toolbar shows your translation.
 5. Add a row to the table above and open a PR.
 

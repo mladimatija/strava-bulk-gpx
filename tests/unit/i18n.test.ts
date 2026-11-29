@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { EN_MESSAGES } from '../../src/i18n-messages.ts';
-import { t } from '../../src/i18n.ts';
+import { t, tn } from '../../src/i18n.ts';
 
 interface Message {
 	message: string;
@@ -74,4 +74,47 @@ void test('the store description fits the Chrome Web Store limit in every locale
 		const length = load(locale).extensionDescription!.message.length;
 		assert.ok(length <= 132, `${locale}: ${length} characters`);
 	}
+});
+
+void test('counted messages use the singular wording for one, the plural otherwise', () => {
+	assert.equal(tn('savedActivities', 1), 'Saved 1 activity.');
+	assert.equal(tn('savedActivities', 2), 'Saved 2 activities.');
+	assert.equal(tn('savedActivities', 0), 'Saved 0 activities.');
+	assert.equal(tn('savedActivities', 21), 'Saved 21 activities.');
+	assert.equal(tn('historyImported', 1, ['GPX']), 'Marked 1 activity as exported (GPX).');
+	assert.equal(tn('selectedPages', 1, ['3']), 'Added 1 activity (pages checked: 3).');
+	assert.equal(tn('cancelledFolder', 1), 'Cancelled - 1 file was already saved to the folder.');
+});
+
+void test('every singular message has its plural, and each locale names a language Intl knows', () => {
+	for (const key of Object.keys(en).filter((k) => k.endsWith('One'))) {
+		assert.ok(en[key.slice(0, -3)], `${key} has no plural counterpart`);
+	}
+	for (const locale of locales) {
+		const tag = load(locale).pluralLocale!.message;
+		assert.equal(tag, locale.replace('_', '-'), locale);
+		assert.deepEqual(Intl.PluralRules.supportedLocalesOf(tag), [tag], locale);
+	}
+});
+
+void test('each language reads right for the counts its singular covers', () => {
+	const say = (locale: string, key: string, count: number): string => {
+		const messages = load(locale);
+		const one = new Intl.PluralRules(messages.pluralLocale!.message).select(count) === 'one';
+		return messages[one ? `${key}One` : key]!.message.replace('$COUNT$', String(count));
+	};
+	assert.equal(say('de', 'savedActivities', 1), '1 Aktivität gespeichert.');
+	assert.equal(say('de', 'savedActivities', 5), '5 Aktivitäten gespeichert.');
+	// French counts zero as singular.
+	assert.equal(say('fr', 'savedActivities', 0), '0 activité enregistrée.');
+	// Russian counts 21 as "one"; its wording is count-neutral either way.
+	assert.equal(say('ru', 'savedActivities', 21), 'Сохранено тренировок: 21.');
+	assert.equal(say('ru', 'savedGeojson', 21), 'Сохранён GeoJSON с 21 тренировкой.');
+	assert.equal(say('ru', 'savedGeojson', 3), 'Сохранён GeoJSON с 3 тренировками.');
+	// Czech and Polish have a third form for 2-4; the plural wording avoids needing it.
+	assert.equal(say('cs', 'savedActivities', 3), 'Uloženo aktivit: 3.');
+	assert.equal(say('pl', 'savedActivities', 1), 'Zapisano 1 aktywność.');
+	assert.equal(say('pl', 'savedActivities', 3), 'Zapisano 3 aktywności.');
+	// Japanese has no plural forms.
+	assert.equal(say('ja', 'savedActivities', 1), say('ja', 'savedActivities', 2).replace('2', '1'));
 });

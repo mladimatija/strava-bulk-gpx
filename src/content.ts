@@ -24,7 +24,7 @@ import {
 import { activityIdsFromCsv } from './csv.ts';
 import { directoryPicker } from './folder.ts';
 import { clearHistory, exportedAt, exportedTotal, loadHistory, recordExports } from './history.ts';
-import { t, type MessageKey } from './i18n.ts';
+import { t, tn, type MessageKey, type PluralKey } from './i18n.ts';
 import { firstRowHref, pagerButton, pagerText, turnPage } from './paging.ts';
 import { forgetSavedSelection, loadSelection, saveSelection } from './selection.ts';
 import {
@@ -407,7 +407,7 @@ function wireMoreMenu(toolbar: HTMLDivElement): void {
 			await recordExports(ids, format);
 			renderExportBadges();
 			renderToolbarCounts();
-			setStatus(t('historyImported', [String(ids.length), formatLabel(format)]), 'ok');
+			setStatus(tn('historyImported', ids.length, [formatLabel(format)]), 'ok');
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
 			setStatus(t('downloadFailed', message), 'err');
@@ -675,7 +675,7 @@ function dropUnexportable(): void {
 	if (dropped.length === 0) return;
 	for (const a of dropped) setSelected(a, false);
 	syncRowCheckboxes();
-	if (!STATE.busy) setStatus(t('noGpsDeselected', [String(dropped.length), formatLabel(STATE.format)]), 'warn');
+	if (!STATE.busy) setStatus(tn('noGpsDeselected', dropped.length, [formatLabel(STATE.format)]), 'warn');
 }
 
 /** Everything selected, on this page or others, in the order it was picked. */
@@ -693,7 +693,7 @@ function mergeKind(format: ExportFormat, mergeMode: MergeMode): MergeKind {
 /** The merge button's label and tooltip, and the status texts of a merge, by what it produces. */
 const MERGE_TEXT: Record<
 	MergeKind,
-	{ button: MessageKey; title: MessageKey | null; merging: MessageKey; saved: MessageKey }
+	{ button: MessageKey; title: MessageKey | null; merging: MessageKey; saved: PluralKey }
 > = {
 	tcx: { button: 'mergeSelectedTcx', title: 'mergeTcxTitle', merging: 'mergingTcx', saved: 'savedMergedTcx' },
 	tracks: { button: 'mergeSelected', title: null, merging: 'mergingGpx', saved: 'savedMerged' },
@@ -772,7 +772,7 @@ async function runExport(
 	STATE.lastRun = null;
 	renderToolbarCounts();
 	renderFailures();
-	setStatus(t('preparingDownloads', String(activities.length)), 'info', { spinner: true });
+	setStatus(tn('preparingDownloads', activities.length), 'info', { spinner: true });
 	// What's already saved when a run is cancelled stays saved: zip parts,
 	// or the files written to a folder.
 	let savedParts = 0;
@@ -835,16 +835,18 @@ async function runExport(
 
 /** The success message for a fully successful run. */
 function savedMessage(mode: RunMode, kind: MergeKind, result: BulkResult): string {
-	const count = String(result.ok);
-	if (mode === 'folder') return t('savedToFolder', count);
-	if (mode === 'merge') return t(MERGE_TEXT[kind].saved, count);
-	return result.parts > 1 ? t('savedActivitiesParts', [count, String(result.parts)]) : t('savedActivities', count);
+	if (mode === 'folder') return tn('savedToFolder', result.ok);
+	if (mode === 'merge') return tn(MERGE_TEXT[kind].saved, result.ok);
+	// Several zips hold several activities: no singular to word.
+	return result.parts > 1
+		? t('savedActivitiesParts', [String(result.ok), String(result.parts)])
+		: tn('savedActivities', result.ok);
 }
 
 /** What a cancelled run reports: what it had already saved, if anything. */
 function cancelledMessage(mode: RunMode, savedParts: number, savedFiles: number): string {
-	if (mode === 'folder') return savedFiles > 0 ? t('cancelledFolder', String(savedFiles)) : t('cancelled');
-	return savedParts > 0 ? t('cancelledAfterParts', String(savedParts)) : t('cancelled');
+	if (mode === 'folder') return savedFiles > 0 ? tn('cancelledFolder', savedFiles) : t('cancelled');
+	return savedParts > 0 ? tn('cancelledAfterParts', savedParts) : t('cancelled');
 }
 
 function handleBulkClick(): Promise<void> {
@@ -902,7 +904,7 @@ function handleCsvClick(): void {
 	const activities = collectSelectedActivities();
 	if (activities.length === 0) return;
 	downloadActivitiesCsv(activities);
-	setStatus(t('savedCsv', String(activities.length)), 'ok');
+	setStatus(tn('savedCsv', activities.length), 'ok');
 	// A previous run's failure list no longer describes what just happened.
 	STATE.lastRun = null;
 	renderFailures();
@@ -951,10 +953,10 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 			tick();
 			selectThisPage();
 		}
-		setStatus(t('selectedPages', [String(STATE.selected.size - before), String(pages.size)]), 'ok');
+		setStatus(tn('selectedPages', STATE.selected.size - before, [String(pages.size)]), 'ok');
 	} catch (err) {
 		if (controller.signal.aborted) {
-			setStatus(t('selectPagesStopped', String(STATE.selected.size - before)), 'warn');
+			setStatus(tn('selectPagesStopped', STATE.selected.size - before), 'warn');
 		} else {
 			const message = err instanceof Error ? err.message : String(err);
 			setStatus(t('downloadFailed', message), 'err');
