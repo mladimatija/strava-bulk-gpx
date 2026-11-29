@@ -6,7 +6,6 @@ coverage/
 
 # Generated artifacts.
 icons/icon-*.png
-src/kofi-asset.ts
 
 # Lockfile and binary-ish assets.
 package-lock.json

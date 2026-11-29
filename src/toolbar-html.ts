@@ -2,7 +2,9 @@
 // (see content.ts), which wires up the behaviour.
 
 import { t } from './i18n.ts';
-import { KOFI_IMAGE } from './kofi-asset.ts';
+// Ko-fi's button artwork, inlined as a data URL at build time: Strava's CSP
+// blocks third-party images, and a data URL needs no web-accessible resource.
+import KOFI_IMAGE from './kofi.png?inline';
 import { radiusLabel, sizeLabel, SPLIT_SIZES_MB, TRIM_RADII } from './state.ts';
 import { unitName } from './units.ts';
 
