@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dateOrderOf, isoDate } from '../../src/dates.ts';
+import { dateOrderOf, isoDate, localDate } from '../../src/dates.ts';
 
 void test('a day above 12 settles day-first and month-first', () => {
 	assert.equal(isoDate('Tue, 17/11/2026', 'en-GB', null), '2026-11-17');
@@ -57,4 +57,21 @@ void test('an invalid locale tag falls back to the browser default instead of th
 	// under Node), where 8 May 2026 is a Friday.
 	assert.equal(isoDate('Fri, 08/05/2026', 'en_US', null), '2026-05-08');
 	assert.equal(isoDate('Tue, 17/11/2026', 'not a tag!', null), '2026-11-17');
+});
+
+void test('file-name dates are the local calendar day, not the UTC one', () => {
+	const tz = process.env.TZ;
+	try {
+		// 08:30 on the 29th in Tokyo is still the 28th in UTC.
+		process.env.TZ = 'Asia/Tokyo';
+		assert.equal(localDate(new Date('2026-11-28T23:30:00Z')), '2026-11-29');
+		// 20:00 on the 28th in Los Angeles is already the 29th in UTC.
+		process.env.TZ = 'America/Los_Angeles';
+		assert.equal(localDate(new Date('2026-11-29T04:00:00Z')), '2026-11-28');
+		process.env.TZ = 'UTC';
+		assert.equal(localDate(new Date('2026-01-05T12:00:00Z')), '2026-01-05');
+	} finally {
+		if (tz === undefined) delete process.env.TZ;
+		else process.env.TZ = tz;
+	}
 });
