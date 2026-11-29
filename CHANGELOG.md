@@ -10,6 +10,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **A merge has a size limit.** Merging holds every file as text and as a parsed document at once, and with **Select all pages** a merge of thousands of activities is one click away. It now stops fetching and says so once the tracks add up to more than 150 MB, instead of running the tab out of memory. Zips and folder backups are unaffected.
 - **A missing activity table is reported in the console.** Everything hangs off Strava's markup, and when it changes the toolbar just never appeared. If no activity table is found within ten seconds, or **Select all pages** can't find the pager, a `[Strava Bulk GPX Export]` console warning now says so and points at the issue tracker.
 - **Screen readers hear the status line.** Results, errors and rate-limit waits go through a visually hidden live region (progress once per stage, not once per file) - row download errors had been silent since they stopped being an `alert()`. The ⋯ and ✕ buttons, each row's checkbox and the ✓ of an exported activity have accessible names, and the spinner turns slowly under `prefers-reduced-motion`.
+- **The activity-page script stops watching.** On activity pages without an export menu (someone else's, or without GPS) it looked for one on every mutation for as long as the page was open. It now checks at most once per frame and gives up after 30 seconds.
 
 ### Fixed
 
@@ -18,6 +19,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **Cancel did nothing for a one-activity download.** **Download selected** with a single activity ran without the cancel signal, so it could not be stopped - including while it waited out a rate limit, which can take minutes. It now cancels at once, and nothing is saved.
 - **A row button could show the wrong format.** Switching the format while a row's download was running left that button labelled with the old format once it finished, though a click fetched the new one.
 - **"Saved 1 activities."** Messages with a count now have a singular form in every language ("Saved 1 activity.", "1 Aktivität gespeichert."), chosen with `Intl.PluralRules` for the language the messages are in. Czech, Polish and Russian, which have more than two forms, word their plural count-neutrally ("Uloženo aktivit: 3."). The new strings are machine-translated, like the rest.
+- **A click listener was added per toolbar rebuild.** Closing the ⋯ menu on an outside click registered a new document listener every time Strava's re-rendering made the extension rebuild its toolbar; there is now one for the page.
 
 ### Security
 

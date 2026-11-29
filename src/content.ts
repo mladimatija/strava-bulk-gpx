@@ -328,9 +328,6 @@ function buildToolbar(): HTMLDivElement {
  */
 function wireMoreMenu(toolbar: HTMLDivElement): void {
 	const more = toolbarPart<HTMLDetailsElement>(toolbar, 'more');
-	document.addEventListener('click', (e) => {
-		if (more.open && !more.contains(e.target as Node)) more.open = false;
-	});
 	// The menu opens leftwards, unless the toolbar has wrapped the "⋯" too
 	// close to the left edge for it to fit.
 	const menu = more.querySelector<HTMLElement>('.sbgx-menu')!;
@@ -1026,6 +1023,18 @@ function warnIfNoTable(): void {
 	);
 }
 
+/**
+ * Close the "⋯" menu on a click anywhere outside it. One listener for the
+ * life of the page, looking the menu up when it fires: Strava's re-renders
+ * can drop the toolbar and have it rebuilt, and a listener per toolbar would
+ * pile up, each holding on to a toolbar that's gone.
+ */
+function closeMenuOnOutsideClick(e: MouseEvent): void {
+	if (!STATE.toolbar) return;
+	const more = toolbarPart<HTMLDetailsElement>(STATE.toolbar, 'more');
+	if (more.open && !more.contains(e.target as Node)) more.open = false;
+}
+
 function tick(): void {
 	const table = findActivitiesTable();
 	if (!table) return;
@@ -1051,6 +1060,7 @@ async function start(): Promise<void> {
 	// Activities without GPS were only selectable in Original mode; if the
 	// format has changed since (in another tab, say), they can't be exported.
 	for (const a of saved) if (a.hasGps || STATE.format === 'original') STATE.selected.set(a.id, a);
+	document.addEventListener('click', closeMenuOnOutsideClick);
 	tick();
 	window.setTimeout(warnIfNoTable, TABLE_WAIT_MS);
 	// Strava's React reflows the table on every search / sort / pagination.
