@@ -132,6 +132,10 @@ After a `git pull`, run `npm run build` again and click the reload icon next to 
 
 Rows can only be checked while they're on screen, but the selection survives Strava's pagination: check rows on page 1, go to page 2, check more, and **Download selected** fetches all of them. It's saved locally too, so a reload doesn't clear it (for up to a day after the last change, and not after it's been fully downloaded as a zip); **Clear selection** does.
 
+### If the toolbar doesn't appear
+
+The extension finds Strava's activity list by its markup, so a redesign on Strava's side can leave it with nothing to attach to. When no activity table shows up within ten seconds of loading the page, it says so in the browser console (**⋮ → More tools → Developer tools → Console**, look for `[Strava Bulk GPX Export]`), and likewise when **Select all pages** can't find Strava's page buttons. If your activities are listed and the toolbar is missing, please [open an issue](https://github.com/mladimatija/strava-bulk-gpx/issues) with that console line.
+
 ## Development
 
 ```bash

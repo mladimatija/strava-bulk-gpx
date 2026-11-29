@@ -25,7 +25,7 @@ import { activityIdsFromCsv } from './csv.ts';
 import { directoryPicker } from './folder.ts';
 import { clearHistory, exportedAt, exportedTotal, loadHistory, recordExports } from './history.ts';
 import { t, tn, type MessageKey, type PluralKey } from './i18n.ts';
-import { firstRowHref, pagerButton, pagerText, turnPage } from './paging.ts';
+import { firstRowHref, pagerButton, pagerPresent, pagerText, turnPage } from './paging.ts';
 import { forgetSavedSelection, loadSelection, saveSelection } from './selection.ts';
 import {
 	effectiveTrim,
@@ -933,6 +933,14 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 	renderToolbarCounts();
 	const before = STATE.selected.size;
 	const pages = new Set<string>();
+	if (!pagerPresent()) {
+		// Without the pager only this page gets selected; if there are more,
+		// Strava's markup has changed under us.
+		console.warn(
+			`[Strava Bulk GPX Export] Strava's pager wasn't found, so only this page was selected. ` +
+				`If your list has more pages, please report it at ${ISSUES_URL}`,
+		);
+	}
 	const selectThisPage = (): void => {
 		selectVisible(onlyNew);
 		pages.add(firstRowHref() ?? '');
@@ -974,6 +982,26 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 
 // ---------- Boot + observer ----------
 
+const ISSUES_URL = 'https://github.com/mladimatija/strava-bulk-gpx/issues';
+
+/** How long after load to wait for Strava's list before noting that it never came. */
+const TABLE_WAIT_MS = 10_000;
+
+/**
+ * Everything here hangs off Strava's markup - a table with activity links, a
+ * pager with certain class names - and when Strava changes it, the toolbar
+ * simply never appears. Say so in the console once, so that "the extension
+ * stopped working" comes with something to report. (A list with no
+ * activities has no table either; the note says as much.)
+ */
+function warnIfNoTable(): void {
+	if (STATE.toolbar || findActivitiesTable()) return;
+	console.warn(
+		`[Strava Bulk GPX Export] No activity table found on this page, so there is nothing to add export controls to. ` +
+			`If your activities are listed and the toolbar is missing, Strava's page has probably changed - please report it at ${ISSUES_URL}`,
+	);
+}
+
 function tick(): void {
 	const table = findActivitiesTable();
 	if (!table) return;
@@ -1000,6 +1028,7 @@ async function start(): Promise<void> {
 	// format has changed since (in another tab, say), they can't be exported.
 	for (const a of saved) if (a.hasGps || STATE.format === 'original') STATE.selected.set(a.id, a);
 	tick();
+	window.setTimeout(warnIfNoTable, TABLE_WAIT_MS);
 	// Strava's React reflows the table on every search / sort / pagination.
 	// A single observer on the body handles all of it; the injection helpers
 	// are idempotent. One re-render is a burst of mutations, so they're
