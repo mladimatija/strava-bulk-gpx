@@ -141,6 +141,9 @@ function renderRowControls(row: HTMLTableRowElement): void {
 	cb.type = 'checkbox';
 	cb.className = 'sbgx-row-cb';
 	cb.checked = STATE.selected.has(id);
+	// The row's own title says which activity the box selects.
+	const title = row.querySelector('a[href*="/activities/"]')?.textContent?.trim();
+	if (title) cb.setAttribute('aria-label', title);
 	// `click` rather than `change`: only the click event carries shiftKey.
 	// Keyboard toggles (Space) dispatch a click too.
 	cb.addEventListener('click', (e: MouseEvent) => {
@@ -580,6 +583,24 @@ function setStatus(text: string, kind: StatusKind = '', { spinner = false }: { s
 	toolbarPart(container, 'status-text').textContent = text;
 	container.dataset.kind = kind;
 	toolbarPart(container, 'spinner').hidden = !spinner;
+	announce(text, spinner);
+}
+
+/** What the live region last said, digits aside (see {@link announce}). */
+let lastAnnounced = '';
+
+/**
+ * Tell screen readers what the status line says, through a visually hidden
+ * live region: results, errors and waits were otherwise silent. Progress
+ * (`running`) is announced when its wording changes, not on every count -
+ * "Downloading 1 / 120…" once, rather than a hundred and twenty times.
+ */
+function announce(text: string, running: boolean): void {
+	if (!STATE.toolbar) return;
+	const shape = text.replace(/\d+/g, '#');
+	if (running && shape === lastAnnounced) return;
+	lastAnnounced = shape;
+	toolbarPart(STATE.toolbar, 'announce').textContent = text;
 }
 
 /**
@@ -616,6 +637,9 @@ function renderExportBadge(badge: HTMLElement, id: string): void {
 	const at = exportedAt(id, STATE.format);
 	badge.hidden = at === null;
 	badge.title = at === null ? '' : t('exportedOn', [formatLabel(STATE.format), new Date(at).toLocaleDateString()]);
+	// A bare "✓" says nothing to a screen reader; its tooltip does.
+	badge.setAttribute('role', 'img');
+	badge.setAttribute('aria-label', badge.title);
 }
 
 /** Re-evaluate every row's ✓ - after a format change or a history update. */

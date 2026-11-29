@@ -1904,6 +1904,58 @@ test.describe("when Strava's page isn't what the extension expects", () => {
 	});
 });
 
+test.describe('screen readers', () => {
+	test('results are announced through a live region, progress once rather than per file', async ({ extensionPage }) => {
+		await stubGpxExports(extensionPage);
+		const announcer = extensionPage.locator('[data-role="announce"]');
+		await expect(announcer).toHaveAttribute('role', 'status');
+		// Present for assistive technology, but not on screen.
+		const box = await announcer.boundingBox();
+		expect(box!.width).toBeLessThanOrEqual(1);
+
+		// Record everything the live region says during a three-file download.
+		await extensionPage.evaluate(() => {
+			const said: string[] = [];
+			(window as unknown as { said: string[] }).said = said;
+			const region = document.querySelector('[data-role="announce"]')!;
+			new MutationObserver(() => said.push(region.textContent ?? '')).observe(region, {
+				childList: true,
+				characterData: true,
+				subtree: true,
+			});
+		});
+		await extensionPage.locator('.sbgx-select-all-cb').check();
+		await downloadFrom(extensionPage, () => extensionPage.locator('[data-role="bulk"]').click());
+		await expect(announcer).toHaveText('Saved 3 activities.');
+		const said = await extensionPage.evaluate(() => (window as unknown as { said: string[] }).said);
+		expect(said.filter((text) => text.startsWith('Downloading'))).toHaveLength(1);
+		expect(said.at(-1)).toBe('Saved 3 activities.');
+
+		// Errors too: a failed row download used to be an alert().
+		await extensionPage.unroute('**/activities/*/export_gpx');
+		await extensionPage.route('**/activities/*/export_gpx', (route) => route.fulfill({ status: 500, body: '' }));
+		await extensionPage.locator('.sbgx-btn-row').first().click();
+		await expect(announcer).toHaveText("Couldn't download 9000000001: HTTP 500");
+	});
+
+	test('icon-only controls and row checkboxes have names', async ({ extensionPage }) => {
+		await expect(extensionPage.locator('[data-role="more"] > summary')).toHaveAttribute('aria-label', 'More options');
+		await expect(extensionPage.locator('.sbgx-row-cb').first()).toHaveAttribute(
+			'aria-label',
+			'Traversa v19 feat. Ex Acini Novi Šćapi',
+		);
+		await expect(extensionPage.locator('[data-role="spinner"]')).toHaveAttribute('aria-hidden', 'true');
+		// The ✓ of an exported activity reads as its tooltip.
+		await stubGpxExports(extensionPage);
+		await downloadFrom(extensionPage, () => extensionPage.locator('.sbgx-btn-row').first().click());
+		const done = extensionPage.locator('.sbgx-done').first();
+		await expect(done).toBeVisible();
+		await expect(done).toHaveAttribute('aria-label', /^Exported as GPX on /);
+		await setTrim(extensionPage, '200');
+		await expect(extensionPage.locator('[data-role="trim-off"]')).toHaveAttribute('aria-label', /.+/);
+	});
+});
+
 test.describe('row button label', () => {
 	test('a row download that outlasts a format change comes back with the new format', async ({ extensionPage }) => {
 		let release: () => void = () => undefined;
