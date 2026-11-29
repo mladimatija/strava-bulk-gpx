@@ -1956,6 +1956,32 @@ test.describe('screen readers', () => {
 	});
 });
 
+test.describe('⋯ menu', () => {
+	test('closes on a click outside it, also after Strava has had the toolbar rebuilt', async ({ extensionPage }) => {
+		const more = extensionPage.locator('[data-role="more"]');
+		const outside = extensionPage.locator('table thead');
+		await more.locator('> summary').click();
+		await expect(more).toHaveAttribute('open', '');
+		// A click inside keeps it open.
+		await extensionPage.locator('select[data-role="merge-mode"]').selectOption('single');
+		await expect(more).toHaveAttribute('open', '');
+		await outside.click();
+		await expect(more).not.toHaveAttribute('open', '');
+
+		// Strava re-renders: the toolbar goes, and the extension puts a new one in.
+		await extensionPage.evaluate(() => {
+			document.querySelector('.sbgx-toolbar')!.remove();
+			document.body.appendChild(document.createElement('i'));
+		});
+		await expect(extensionPage.locator('.sbgx-toolbar')).toHaveCount(1);
+		await expect(extensionPage.locator('select[data-role="merge-mode"]')).toHaveValue('single');
+		await more.locator('> summary').click();
+		await expect(more).toHaveAttribute('open', '');
+		await outside.click();
+		await expect(more).not.toHaveAttribute('open', '');
+	});
+});
+
 test.describe('row button label', () => {
 	test('a row download that outlasts a format change comes back with the new format', async ({ extensionPage }) => {
 		let release: () => void = () => undefined;

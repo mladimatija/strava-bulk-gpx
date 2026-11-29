@@ -35,17 +35,28 @@ function addTcxMenuItem(): boolean {
 	return true;
 }
 
+/** Stop looking for the export menu this long after load. */
+const GIVE_UP_MS = 30_000;
+
 function start(): void {
 	if (addTcxMenuItem()) return;
 	// Strava renders the menu server-side today, so this normally finishes on
-	// the first pass. Keep watching in case it arrives later; on activities
-	// that can't be exported (someone else's, no GPS) the check stays cheap.
+	// the first pass. Keep watching for a while in case it arrives later -
+	// but not forever: most activity pages (someone else's, or without GPS)
+	// never get an export menu, and their maps and charts keep mutating the
+	// page for as long as it's open. One check per frame at most, and none
+	// after GIVE_UP_MS.
+	let scheduled = false;
 	const obs = new MutationObserver(() => {
+		if (scheduled) return;
+		scheduled = true;
 		requestAnimationFrame(() => {
+			scheduled = false;
 			if (addTcxMenuItem()) obs.disconnect();
 		});
 	});
 	obs.observe(document.body, { childList: true, subtree: true });
+	window.setTimeout(() => obs.disconnect(), GIVE_UP_MS);
 }
 
 if (document.readyState === 'loading') {
