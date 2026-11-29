@@ -4,15 +4,56 @@ on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
+# Nothing by default; each job asks for what it needs.
+permissions: {}
 
 jobs:
-  release:
+  verify:
+    name: Verify the tag
     runs-on: ubuntu-latest
-    env:
-      # Lets the store step's `if:` see whether credentials are configured.
-      CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, to check that the tag is on main.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check the tag against package.json, the changelog and main
+        # A pushed tag publishes a release and uploads to the Chrome Web
+        # Store, so it has to be the version it says it is, documented, and
+        # reviewed code: a commit on main.
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry for $version"
+            exit 1
+          fi
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is not a commit on main"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run test:install
+      # `npm test` builds first (pretest), so this tests the code being released.
+      - run: npm test
+
+  release:
+    name: Publish the GitHub release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,8 +61,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run test:unit
       - name: Build and package
         run: npm run package
       - name: Compute SHA-256 of the artifact
@@ -32,20 +71,45 @@ jobs:
           sha256sum strava-bulk-gpx.zip > strava-bulk-gpx.zip.sha256
           echo "SHA256: $(cat strava-bulk-gpx.zip.sha256)"
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v3
+        # Pinned to a commit (v3.0.4): this third-party action runs with
+        # write access to the repository's contents.
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
         with:
           generate_release_notes: true
           files: |
             strava-bulk-gpx.zip
             strava-bulk-gpx.zip.sha256
-      - name: Upload to the Chrome Web Store
-        # Optional: runs only when the repository has Chrome Web Store API
-        # credentials (see CONTRIBUTING.md, "Releases"). Uploads the same zip
-        # as a draft; it is submitted for review only when the repository
-        # variable CWS_AUTO_PUBLISH is "true". After the GitHub release, so a
-        # store hiccup can't keep the release from being published.
-        if: env.CWS_SERVICE_ACCOUNT_KEY != ''
+
+  store:
+    name: Upload to the Chrome Web Store
+    # Optional: does nothing unless the repository has Chrome Web Store API
+    # credentials (see CONTRIBUTING.md, "Releases"). After the GitHub release,
+    # so a store hiccup can't keep the release from being published.
+    #
+    # A job of its own so the service-account key reaches exactly one step,
+    # which runs a script that uses only Node's standard library: no
+    # `npm ci` (dependency install scripts) and no third-party action ever
+    # runs with the key in its environment.
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Download the released zip
+        # The very file attached to the release, not a rebuild.
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --pattern strava-bulk-gpx.zip
+      - name: Upload to the Chrome Web Store
+        # Uploads a draft; it is submitted for review only when the
+        # repository variable CWS_AUTO_PUBLISH is "true". The script skips
+        # itself when the key isn't configured.
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
           CWS_AUTO_PUBLISH: ${{ vars.CWS_AUTO_PUBLISH }}

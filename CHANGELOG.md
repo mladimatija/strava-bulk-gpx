@@ -11,6 +11,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **A missing activity table is reported in the console.** Everything hangs off Strava's markup, and when it changes the toolbar just never appeared. If no activity table is found within ten seconds, or **Select all pages** can't find the pager, a `[Strava Bulk GPX Export]` console warning now says so and points at the issue tracker.
 - **Screen readers hear the status line.** Results, errors and rate-limit waits go through a visually hidden live region (progress once per stage, not once per file) - row download errors had been silent since they stopped being an `alert()`. The ⋯ and ✕ buttons, each row's checkbox and the ✓ of an exported activity have accessible names, and the spinner turns slowly under `prefers-reduced-motion`.
 - **The activity-page script stops watching.** On activity pages without an export menu (someone else's, or without GPS) it looked for one on every mutation for as long as the page was open. It now checks at most once per frame and gives up after 30 seconds.
+- **A release tag is verified before anything is published.** `release.yml` now refuses a tag that doesn't match `package.json`'s version, has no `CHANGELOG.md` entry, or isn't a commit on `main`, and runs the e2e suite - not just lint and unit tests - before building the release. The store receives the very zip attached to the GitHub release.
 
 ### Fixed
 
@@ -24,6 +25,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 ### Security
 
 - **Hide start/end no longer draws a circle around the exact start.** Hiding everything within a radius of the first point leaves a track that stops at that distance on every side, so a few trimmed files leaving in different directions give the centre away - the weakness Strava's own privacy zones had. The zone is now moved off the start and end by up to half the radius, in a direction drawn once per install and kept (a fresh one per file would average out), and is one and a half radii wide whatever the shift, so it still covers the whole chosen distance and its size says nothing about where in it you start. More of the track is hidden than before: at least the distance you choose, at most twice it. The shift is two random numbers in local extension storage; `PRIVACY.md` lists them.
+- **The Chrome Web Store key reaches one step only.** `release.yml` had the service-account key in the environment of the whole job - `npm ci` with its dependency install scripts and the third-party release action included. The upload now runs in its own job, which installs nothing and runs only the upload script; the release action is pinned to a commit, and workflow permissions are granted per job.
 
 ## [1.5.0] - 2026-11-27
 
