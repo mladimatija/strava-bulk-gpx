@@ -174,7 +174,6 @@ function renderRowControls(row: HTMLTableRowElement): void {
 		const a = activityFromRow(row);
 		if (btn.disabled || !a) return;
 		btn.disabled = true;
-		const old = btn.textContent ?? formatLabel(STATE.format);
 		btn.textContent = '…';
 		// Read the format from STATE at click time so changing the
 		// selector after rendering immediately affects what gets fetched.
@@ -206,7 +205,10 @@ function renderRowControls(row: HTMLTableRowElement): void {
 			if (!STATE.busy) setStatus(message, 'err');
 		} finally {
 			btn.disabled = false;
-			btn.textContent = old;
+			// The format now, not the one this download started in: the
+			// selector may have changed meanwhile, and refreshRowButtons
+			// leaves a busy button's "…" alone.
+			btn.textContent = formatLabel(STATE.format);
 		}
 	});
 	dlCell.appendChild(btn);
@@ -454,8 +456,8 @@ function refreshRowButtons(): void {
 	const title = t('rowButtonTitle', label);
 	for (const btn of document.querySelectorAll<HTMLButtonElement>('.sbgx-btn-row')) {
 		// Don't clobber the "…" spinner state of a button that's currently
-		// downloading; the click handler restores the right label in its
-		// "finally" block.
+		// downloading; the click handler puts the current format's label
+		// back in its "finally" block.
 		if (!btn.disabled) btn.textContent = label;
 		btn.title = title;
 	}
