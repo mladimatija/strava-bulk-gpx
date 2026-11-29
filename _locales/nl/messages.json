@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Te veel om in één bestand samen te voegen: de tracks zijn samen groter dan $SIZE$. Selecteer minder activiteiten of gebruik Selectie downloaden.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

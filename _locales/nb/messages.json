@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "For mye til å slå sammen i én fil: sporene utgjør mer enn $SIZE$ til sammen. Velg færre aktiviteter, eller bruk Last ned valgte.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

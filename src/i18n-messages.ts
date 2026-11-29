@@ -131,4 +131,6 @@ export const EN_MESSAGES = {
 	savedGeojsonOne: 'Saved GeoJSON with $1 activity.',
 	savedToFolderOne: 'Saved $1 activity to the folder.',
 	cancelledFolderOne: 'Cancelled - $1 file was already saved to the folder.',
+	mergeTooLarge:
+		'Too much to merge into one file: the tracks add up to more than $1. Select fewer activities, or use Download selected.',
 } as const;

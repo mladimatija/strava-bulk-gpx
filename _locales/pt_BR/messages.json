@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Dados demais para combinar em um só arquivo: as trilhas somam mais de $SIZE$. Selecione menos atividades ou use Baixar selecionados.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

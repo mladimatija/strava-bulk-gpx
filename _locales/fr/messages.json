@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Trop de données à fusionner en un seul fichier : les traces dépassent $SIZE$ au total. Sélectionnez moins d'activités ou utilisez Télécharger la sélection.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

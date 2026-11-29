@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Zu viel für eine einzige Datei: Die Tracks sind zusammen größer als $SIZE$. Wähle weniger Aktivitäten aus oder nutze „Auswahl herunterladen“.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

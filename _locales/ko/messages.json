@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "하나의 파일로 병합하기에는 데이터가 너무 많습니다(트랙 합계가 $SIZE$를 넘습니다). 활동을 줄여 선택하거나 '선택 항목 다운로드'를 사용하세요.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

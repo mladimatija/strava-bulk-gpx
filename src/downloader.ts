@@ -380,6 +380,11 @@ export interface BulkOptions {
 	 * saved straight away.
 	 */
 	confirmPart?: (n: number) => Promise<void>;
+	/**
+	 * Merges only: give up once the fetched files add up to more than this
+	 * many characters. Defaults to {@link MERGE_MAX_CHARS}.
+	 */
+	mergeMaxChars?: number;
 }
 
 // Modest concurrency. The export endpoint is comfortable with parallel
@@ -650,6 +655,15 @@ export async function downloadToFolder(
 }
 
 /**
+ * The most XML a merge takes on, in characters. A merge holds every file as
+ * text and then as a parsed document at the same time - several times the
+ * files' size in memory - so past this a tab is more likely to crash than to
+ * finish. About 150 hour-long activities; zips and folders have no such
+ * limit, since they handle one file at a time.
+ */
+export const MERGE_MAX_CHARS = 150_000_000;
+
+/**
  * Merge mode. Fetches every selected activity's export in `format`, parses
  * each one, and emits one combined file, in chronological order (see
  * merge.ts):
@@ -670,8 +684,9 @@ export async function downloadToFolder(
  *
  * Resolves with the count of activities that contributed to the merged file
  * and a list of per-activity failures. Throws if *every* fetch failed, if
- * activities being joined into one overlap in time, or if `options.signal`
- * aborts.
+ * activities being joined into one overlap in time, if the files add up to
+ * more than `options.mergeMaxChars` (fetching stops there), or if
+ * `options.signal` aborts.
  */
 export async function downloadMerged(
 	activities: ActivityRow[],
@@ -685,14 +700,34 @@ export async function downloadMerged(
 	// merge never depends on which response happened to arrive first.
 	const fetched: (MergeSource | undefined)[] = [];
 	const trimRadius = options.trimRadius ?? 0;
-	const failed = await fetchAll(activities, format, options, async (a, res, i) => {
-		const xml = await res.text();
-		fetched[i] = {
-			id: a.id,
-			name: a.name,
-			xml: trimRadius > 0 ? trimExport(xml, format, trimRadius, options.trimShift) : xml,
-		};
-	});
+	const maxChars = options.mergeMaxChars ?? MERGE_MAX_CHARS;
+	// Too much to merge stops the fetching without being a Cancel: our own
+	// abort, on top of the caller's signal.
+	const tooLarge = new AbortController();
+	const signal = options.signal ? AbortSignal.any([options.signal, tooLarge.signal]) : tooLarge.signal;
+	let chars = 0;
+	let failed: BulkFailure[];
+	try {
+		failed = await fetchAll(activities, format, { ...options, signal }, async (a, res, i) => {
+			const xml = await res.text();
+			chars += xml.length;
+			if (chars > maxChars) {
+				tooLarge.abort();
+				return;
+			}
+			fetched[i] = {
+				id: a.id,
+				name: a.name,
+				xml: trimRadius > 0 ? trimExport(xml, format, trimRadius, options.trimShift) : xml,
+			};
+		});
+	} catch (e) {
+		// The caller's Cancel wins; otherwise say why we stopped.
+		if (tooLarge.signal.aborted && !options.signal?.aborted) {
+			throw new Error(t('mergeTooLarge', `${Math.round(maxChars / 1_000_000)} MB`), { cause: e });
+		}
+		throw e;
+	}
 	const sources = fetched.filter((s): s is MergeSource => s !== undefined);
 	if (sources.length === 0) throw allFailed(activities.length, failed);
 

@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "資料過多，無法合併為一個檔案: 軌跡總計超過 $SIZE$。請減少所選活動，或使用「下載所選」。",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }
