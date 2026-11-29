@@ -16,6 +16,10 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **A row button could show the wrong format.** Switching the format while a row's download was running left that button labelled with the old format once it finished, though a click fetched the new one.
 - **"Saved 1 activities."** Messages with a count now have a singular form in every language ("Saved 1 activity.", "1 Aktivität gespeichert."), chosen with `Intl.PluralRules` for the language the messages are in. Czech, Polish and Russian, which have more than two forms, word their plural count-neutrally ("Uloženo aktivit: 3."). The new strings are machine-translated, like the rest.
 
+### Security
+
+- **Hide start/end no longer draws a circle around the exact start.** Hiding everything within a radius of the first point leaves a track that stops at that distance on every side, so a few trimmed files leaving in different directions give the centre away - the weakness Strava's own privacy zones had. The zone is now moved off the start and end by up to half the radius, in a direction drawn once per install and kept (a fresh one per file would average out), and is one and a half radii wide whatever the shift, so it still covers the whole chosen distance and its size says nothing about where in it you start. More of the track is hidden than before: at least the distance you choose, at most twice it. The shift is two random numbers in local extension storage; `PRIVACY.md` lists them.
+
 ## [1.5.0] - 2026-11-27
 
 ### Added

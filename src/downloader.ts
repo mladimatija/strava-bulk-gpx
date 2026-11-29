@@ -16,7 +16,7 @@ import { localDate } from './dates.ts';
 import { existingSize, readTextFile, writeFile } from './folder.ts';
 import { t } from './i18n.ts';
 import { mergeGeoJson, mergeGpxDocuments, mergeTcxDocuments, type MergeSource } from './merge.ts';
-import { trimGpx, trimTcx } from './trim.ts';
+import { trimGpx, trimTcx, type TrimShift } from './trim.ts';
 import type {
 	ActivityRow,
 	BulkFailure,
@@ -120,8 +120,8 @@ async function fetchThrottled(
 }
 
 /** Apply Hide start/end to a GPX or TCX export. */
-function trimExport(xml: string, format: 'gpx' | 'tcx', radiusM: number): string {
-	return format === 'gpx' ? trimGpx(xml, radiusM) : trimTcx(xml, radiusM);
+function trimExport(xml: string, format: 'gpx' | 'tcx', radiusM: number, shift?: TrimShift): string {
+	return format === 'gpx' ? trimGpx(xml, radiusM, shift) : trimTcx(xml, radiusM, shift);
 }
 
 /** MIME type of a saved GPX or TCX file. */
@@ -287,9 +287,10 @@ async function exportFile(
 	format: ExportFormat,
 	names: NamePattern,
 	trimRadius: number,
+	trimShift?: TrimShift,
 ): Promise<ExportFile> {
 	if (format !== 'original' && trimRadius > 0) {
-		const xml = trimExport(await res.text(), format, trimRadius);
+		const xml = trimExport(await res.text(), format, trimRadius, trimShift);
 		const path = trimmedName(activityFilePath(activity, format, names, null));
 		return { path, data: new TextEncoder().encode(xml) };
 	}
@@ -317,13 +318,13 @@ function fileType(format: ExportFormat): string {
 export async function downloadSingle(
 	activity: ActivityRow,
 	format: ExportFormat,
-	options: Pick<BulkOptions, 'names' | 'trimRadius' | 'onProgress' | 'signal'> = {},
+	options: Pick<BulkOptions, 'names' | 'trimRadius' | 'trimShift' | 'onProgress' | 'signal'> = {},
 ): Promise<void> {
-	const { names = 'id', trimRadius = 0, onProgress, signal } = options;
+	const { names = 'id', trimRadius = 0, trimShift, onProgress, signal } = options;
 	const res = await fetchThrottled(activity.id, format, { resumeAt: 0 }, signal, onProgress);
 	const problem = exportProblem(res, format);
 	if (problem) throw new Error(problem);
-	const { path, data } = await exportFile(activity, res, format, names, trimRadius);
+	const { path, data } = await exportFile(activity, res, format, names, trimRadius, trimShift);
 	signal?.throwIfAborted();
 	downloadBlob(baseName(path), new Blob([data], { type: fileType(format) }));
 }
@@ -352,6 +353,11 @@ export interface BulkOptions {
 	 * Original.
 	 */
 	trimRadius?: number;
+	/**
+	 * Where the hidden zones sit relative to each track's ends (see
+	 * {@link TrimShift}). Absent = centred on them.
+	 */
+	trimShift?: TrimShift;
 	/**
 	 * Zips only: start a new zip once the files in the current one add up to
 	 * this many bytes (before compression), saving each as soon as it's full
@@ -474,7 +480,7 @@ export async function downloadBulk(
 	format: ExportFormat,
 	options: BulkOptions = {},
 ): Promise<BulkResult> {
-	const { onProgress, signal, names = 'id', trimRadius = 0, splitBytes = 0, onSaved, confirmPart } = options;
+	const { onProgress, signal, names = 'id', trimRadius = 0, trimShift, splitBytes = 0, onSaved, confirmPart } = options;
 	if (activities.length === 0) return { ok: 0, failed: [], parts: 0 };
 	if (activities.length === 1) {
 		// The whole of `options`, signal included: Cancel has to work for a
@@ -543,7 +549,7 @@ export async function downloadBulk(
 	const failed = await fetchAll(activities, format, options, async (a, res) => {
 		// A track trimmed down to nothing throws here, which records this
 		// activity as failed with that reason.
-		const file = await exportFile(a, res, format, names, trimRadius);
+		const file = await exportFile(a, res, format, names, trimRadius, trimShift);
 		// While a full part is being saved - or waits for its click - hold
 		// on, so at most one full part sits in memory.
 		await saving;
@@ -602,7 +608,7 @@ export async function downloadToFolder(
 	dir: FileSystemDirectoryHandle,
 	options: BulkOptions = {},
 ): Promise<BulkResult> {
-	const { names = 'id', trimRadius = 0, onSaved } = options;
+	const { names = 'id', trimRadius = 0, trimShift, onSaved } = options;
 	if (activities.length === 0) return { ok: 0, failed: [], parts: 0 };
 
 	// The list's name is reserved so no activity file can take it.
@@ -617,7 +623,7 @@ export async function downloadToFolder(
 	let failed: BulkFailure[];
 	try {
 		failed = await fetchAll(activities, format, options, async (a, res) => {
-			const file = await exportFile(a, res, format, names, trimRadius);
+			const file = await exportFile(a, res, format, names, trimRadius, trimShift);
 			let path = uniquePath(file.path, used);
 			for (let size = await existingSize(dir, path); size !== null && size !== file.data.byteLength;) {
 				path = uniquePath(file.path, used);
@@ -681,7 +687,11 @@ export async function downloadMerged(
 	const trimRadius = options.trimRadius ?? 0;
 	const failed = await fetchAll(activities, format, options, async (a, res, i) => {
 		const xml = await res.text();
-		fetched[i] = { id: a.id, name: a.name, xml: trimRadius > 0 ? trimExport(xml, format, trimRadius) : xml };
+		fetched[i] = {
+			id: a.id,
+			name: a.name,
+			xml: trimRadius > 0 ? trimExport(xml, format, trimRadius, options.trimShift) : xml,
+		};
 	});
 	const sources = fetched.filter((s): s is MergeSource => s !== undefined);
 	if (sources.length === 0) throw allFailed(activities.length, failed);

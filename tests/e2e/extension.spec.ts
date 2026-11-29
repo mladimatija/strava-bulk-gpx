@@ -953,12 +953,25 @@ function lineGpx(id: string, offsets: number[]): string {
 <gpx version="1.1" creator="Strava" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>2026-05-09T07:00:00Z</time></metadata><trk><name>activity-${id}</name><trkseg>${points}</trkseg></trk></gpx>`;
 }
 
-// Out 4 points, back past the start, then away to the end. With 200 m,
-// offsets ≤ 0.0025 from either end are hidden - including the mid-route
-// pass near the start, which cuts the track in two.
+// Out 4 points, back past the start, then away to the end. With 200 m the
+// zones are 300 m wide, so (centred on the ends, see pinTrimShift) offsets
+// ≤ 0.0038 from either end are hidden - including the mid-route pass near
+// the start, which cuts the track in two.
 const OUT_AND_BACK = [
 	0, 0.001, 0.002, 0.003, 0.004, 0.003, 0.002, 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01,
 ];
+
+/**
+ * Fix where Hide start/end puts its zones (see TrimShift in trim.ts), which
+ * is otherwise random per browser profile, so a test knows which points go.
+ * [0, 0] centres the zones on the track's ends; they are one and a half
+ * times the chosen radius wide.
+ */
+async function pinTrimShift(page: Page, shift: [number, number] = [0, 0]): Promise<void> {
+	await evaluateInContentScript(page, `chrome.storage.local.set({ trimShift: ${JSON.stringify(shift)} })`);
+	await page.reload();
+	await page.waitForSelector('.sbgx-toolbar');
+}
 
 /** Pick a Hide start/end radius ('0' = off) in the "⋯" menu. */
 async function setTrim(page: Page, radius: '0' | '200' | '500' | '1000'): Promise<void> {
@@ -975,6 +988,7 @@ test.describe('hide start/end', () => {
 			const id = idFromUrl(route.request().url());
 			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		await setTrim(extensionPage, '200');
 		const chip = extensionPage.locator('[data-role="trim-chip"]');
 		await expect(chip).toHaveText(/Hiding 200 m at start and end/);
@@ -986,7 +1000,7 @@ test.describe('hide start/end', () => {
 		const gpx = bytes.toString('utf8');
 		await expectWellFormed(extensionPage, gpx);
 		const kept = [...gpx.matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.004', '0.004', '0.005', '0.006']);
 		expect(gpx.match(/<trkseg[\s>]/g)).toHaveLength(2);
 		expect(gpx).toContain(
 			"<metadata><desc>Start and end hidden (200 m) by Strava Bulk GPX Export - not Strava's original export.</desc><time>",
@@ -1268,6 +1282,7 @@ test.describe('hide start/end in TCX', () => {
 		await extensionPage.route('**/activities/*/export_tcx', async (route) => {
 			await route.fulfill({ status: 200, contentType: 'application/xml', body: lineTcx(OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		await extensionPage.locator('select[data-role="format"]').selectOption('tcx');
 		await setTrim(extensionPage, '200');
 		const { name, bytes } = await downloadFrom(extensionPage, () =>
@@ -1281,7 +1296,7 @@ test.describe('hide start/end in TCX', () => {
 		expect(tcx.match(/<Trackpoint>/g)).toHaveLength(OUT_AND_BACK.length);
 		expect(tcx.match(/<HeartRateBpm>/g)).toHaveLength(OUT_AND_BACK.length);
 		const kept = [...tcx.matchAll(/<LongitudeDegrees>([^<]+)</g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.004', '0.004', '0.005', '0.006']);
 		// Hidden, visible, hidden, visible, hidden: five tracks in the lap.
 		expect(tcx.match(/<Track>/g)).toHaveLength(5);
 		expect(tcx).toContain(
@@ -1498,12 +1513,42 @@ test.describe('hide start/end in TCX, zips and merges', () => {
 	});
 });
 
+test.describe('hide start/end, shifted zones', () => {
+	test('the zones sit off the track’s ends by a shift drawn once per profile and kept', async ({ extensionPage }) => {
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			const id = idFromUrl(route.request().url());
+			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
+		});
+		const storedShift = (): Promise<unknown> =>
+			evaluateInContentScript(extensionPage, `chrome.storage.local.get('trimShift').then((s) => s.trimShift)`);
+		// A fresh profile has drawn one: two numbers, at most half a radius long.
+		const first = (await storedShift()) as [number, number];
+		expect(first).toHaveLength(2);
+		expect(Math.hypot(...first)).toBeLessThanOrEqual(0.5);
+		await extensionPage.reload();
+		await extensionPage.waitForSelector('.sbgx-toolbar');
+		expect(await storedShift()).toEqual(first);
+
+		// Half a radius east: with 200 m the zones reach from 200 m west to
+		// 400 m east of each end (0.001° is 79 m), so the track is cut later
+		// at the start and earlier before the end than with centred zones.
+		await pinTrimShift(extensionPage, [0.5, 0]);
+		await setTrim(extensionPage, '200');
+		const { bytes } = await downloadFrom(extensionPage, () => extensionPage.locator('.sbgx-btn-row').first().click());
+		const kept = [...bytes.toString('utf8').matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
+		expect(kept).toEqual(['0.006', '0.007']);
+		// The note names the distance chosen, not the zone.
+		expect(bytes.toString('utf8')).toContain('Start and end hidden (200 m)');
+	});
+});
+
 test.describe('hide start/end, custom distance', () => {
 	test('takes a distance in the locale’s unit; switching the unit keeps the number', async ({ extensionPage }) => {
 		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
 			const id = idFromUrl(route.request().url());
 			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		const chip = extensionPage.locator('[data-role="trim-chip"]');
 		const value = extensionPage.locator('[data-role="trim-value"]');
 		const unit = extensionPage.locator('select[data-role="trim-unit"]');
@@ -1522,7 +1567,8 @@ test.describe('hide start/end, custom distance', () => {
 		await expect(value).toHaveValue('700');
 		await expect(chip).toHaveText(/Hiding 700 m at start and end/);
 
-		// 700 ft is 213 m: the same points go as with 200 m.
+		// 700 ft is 213 m, so the zones are 320 m wide: one more point goes at
+		// each end than with 200 m.
 		await unit.selectOption('ft');
 		await extensionPage.locator('[data-role="more"] > summary').click();
 		const { name, bytes } = await downloadFrom(extensionPage, () =>
@@ -1532,7 +1578,7 @@ test.describe('hide start/end, custom distance', () => {
 		const gpx = bytes.toString('utf8');
 		await expectWellFormed(extensionPage, gpx);
 		const kept = [...gpx.matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.005']);
 		expect(gpx).toContain('Start and end hidden (213 m)');
 
 		// Clearing the number turns hiding off; ✕ goes back to Off.
