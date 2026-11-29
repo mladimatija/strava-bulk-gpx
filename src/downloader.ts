@@ -12,6 +12,7 @@
 // host_permissions needed.
 
 import { activitiesCsv } from './csv.ts';
+import { localDate } from './dates.ts';
 import { existingSize, writeFile } from './folder.ts';
 import { t } from './i18n.ts';
 import { mergeGeoJson, mergeGpxDocuments, mergeTcxDocuments, type MergeSource } from './merge.ts';
@@ -138,11 +139,6 @@ function downloadBlob(filename: string, blob: Blob): void {
 	a.click();
 	a.remove();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Today as YYYY-MM-DD, for batch filenames. */
-function today(): string {
-	return new Date().toISOString().slice(0, 10);
 }
 
 /**
@@ -334,7 +330,7 @@ export async function downloadSingle(
 /** Save a CSV of the given activities' table columns. No network involved. */
 export function downloadActivitiesCsv(activities: ActivityRow[]): void {
 	const blob = new Blob([activitiesCsv(activities)], { type: 'text/csv;charset=utf-8' });
-	downloadBlob(`strava_activities_${today()}.csv`, blob);
+	downloadBlob(`strava_activities_${localDate()}.csv`, blob);
 }
 
 export interface BulkOptions {
@@ -488,7 +484,7 @@ export async function downloadBulk(
 	// Zip filename mentions the format, so a user with several batches doesn't
 	// confuse strava_gpx_…zip with strava_tcx_…zip in their Downloads folder.
 	// One date per run, so the parts of a run that crosses midnight match.
-	const date = today();
+	const date = localDate();
 	const zipName = (n: number | null): string => `strava_${format}_${date}${n ? `_part${n}` : ''}.zip`;
 	// Paths taken in any of the run's zips, lower-cased (see uniquePath).
 	// The summary's name is reserved so no activity file can overwrite it.
@@ -630,7 +626,7 @@ export async function downloadToFolder(
 		activities.filter((a) => files.has(a.id)),
 		files,
 	);
-	await writeFile(dir, `strava_activities_${today()}.csv`, csv);
+	await writeFile(dir, `strava_activities_${localDate()}.csv`, csv);
 	return { ok: files.size, failed, parts: 0 };
 }
 
@@ -684,14 +680,14 @@ export async function downloadMerged(
 	let type = xmlType(format);
 	if (format === 'tcx') {
 		merged = mergeTcxDocuments(sources);
-		name = `strava_merged_${today()}${suffix}.tcx`;
+		name = `strava_merged_${localDate()}${suffix}.tcx`;
 	} else if (mode === 'geojson') {
 		merged = mergeGeoJson(sources, trimRadius);
-		name = `strava_merged_${today()}${suffix}.geojson`;
+		name = `strava_merged_${localDate()}${suffix}.geojson`;
 		type = 'application/geo+json';
 	} else {
 		merged = mergeGpxDocuments(sources, mode, trimRadius);
-		name = `strava_${mode === 'single' ? 'joined' : 'merged'}_${today()}${suffix}.gpx`;
+		name = `strava_${mode === 'single' ? 'joined' : 'merged'}_${localDate()}${suffix}.gpx`;
 	}
 	options.signal?.throwIfAborted();
 	downloadBlob(name, new Blob([merged], { type }));

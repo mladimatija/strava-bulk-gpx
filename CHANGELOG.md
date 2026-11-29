@@ -4,6 +4,10 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- **File names were dated in UTC.** Zips, merged files and CSVs took their date from `toISOString()`, so east of Greenwich a file saved in the morning carried yesterday's date (until 09:00 in Tokyo) and west of it an evening file carried tomorrow's. They now use the local calendar day.
+
 ## [1.5.0] - 2026-11-27
 
 ### Added
