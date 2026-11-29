@@ -77,6 +77,14 @@ async function accessToken() {
 const file = process.argv[2];
 if (!file) throw new Error('Usage: node scripts/upload-to-store.js <zip>');
 
+// No credentials, nothing to do: a fork, or a repository that uploads by
+// hand. Decided here rather than by an `if:` in the workflow, so the key
+// only has to be handed to the one step that runs this script.
+if (!process.env.CWS_SERVICE_ACCOUNT_KEY) {
+	console.log('CWS_SERVICE_ACCOUNT_KEY is not set - skipping the Chrome Web Store upload.');
+	process.exit(0);
+}
+
 const item = `publishers/${env('CWS_PUBLISHER_ID')}/items/${env('CWS_EXTENSION_ID')}`;
 const headers = { Authorization: `Bearer ${await accessToken()}` };
 
