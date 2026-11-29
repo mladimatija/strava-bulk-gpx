@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Na sloučení do jednoho souboru je toho příliš: trasy mají dohromady více než $SIZE$. Vyberte méně aktivit, nebo použijte Stáhnout vybrané.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

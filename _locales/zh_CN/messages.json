@@ -728,5 +728,14 @@
 				"example": "40"
 			}
 		}
+	},
+	"mergeTooLarge": {
+		"message": "数据过多，无法合并为一个文件: 轨迹总计超过 $SIZE$。请减少所选活动，或使用“下载所选”。",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

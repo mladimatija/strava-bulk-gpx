@@ -7,6 +7,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 ### Changed
 
 - **The build no longer downloads anything.** The Ko-fi button image was fetched from Ko-fi's CDN on every build and silently replaced by a placeholder when that failed, so a release could differ from its source. The image (the same bytes 1.5.0 shipped) is now committed as `src/kofi.png` and inlined by Vite; `scripts/build-kofi.js` and `npm run kofi` are gone.
+- **A merge has a size limit.** Merging holds every file as text and as a parsed document at once, and with **Select all pages** a merge of thousands of activities is one click away. It now stops fetching and says so once the tracks add up to more than 150 MB, instead of running the tab out of memory. Zips and folder backups are unaffected.
 
 ### Fixed
 

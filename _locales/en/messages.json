@@ -652,5 +652,12 @@
 		"placeholders": {
 			"count": { "content": "$1", "example": "1" }
 		}
+	},
+	"mergeTooLarge": {
+		"message": "Too much to merge into one file: the tracks add up to more than $SIZE$. Select fewer activities, or use Download selected.",
+		"description": "Error when the activities selected for a merge add up to more data than a browser tab can combine. SIZE is the limit, e.g. \"150 MB\". 'Download selected' is the toolbar button - use your translation of downloadSelected.",
+		"placeholders": {
+			"size": { "content": "$1", "example": "150 MB" }
+		}
 	}
 }
