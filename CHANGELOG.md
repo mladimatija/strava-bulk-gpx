@@ -4,6 +4,10 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+
+- **The build no longer downloads anything.** The Ko-fi button image was fetched from Ko-fi's CDN on every build and silently replaced by a placeholder when that failed, so a release could differ from its source. The image (the same bytes 1.5.0 shipped) is now committed as `src/kofi.png` and inlined by Vite; `scripts/build-kofi.js` and `npm run kofi` are gone.
+
 ### Fixed
 
 - **File names were dated in UTC.** Zips, merged files and CSVs took their date from `toISOString()`, so east of Greenwich a file saved in the morning carried yesterday's date (until 09:00 in Tokyo) and west of it an evening file carried tomorrow's. They now use the local calendar day.

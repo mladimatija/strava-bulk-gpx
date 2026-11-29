@@ -107,7 +107,7 @@ https://chromewebstore.google.com/detail/strava-bulk-gpx-export/nabkcpkedegngoeb
 git clone https://github.com/mladimatija/strava-bulk-gpx.git
 cd strava-bulk-gpx
 npm install         # also installs git hooks via simple-git-hooks
-npm run build       # runs prebuild (icons + kofi + type-check) then vite build
+npm run build       # runs prebuild (icons + type-check) then vite build
 ```
 
 Then in Chrome:
@@ -141,7 +141,6 @@ npm run format      # prettier --write .  /  format:check for verification only
 npm run type-check  # tsc --noEmit; runs automatically as part of prebuild
 npm run build       # type-check + production build to dist/
 npm run icons       # regenerate icon PNGs from icons/icon.svg
-npm run kofi        # refetch Ko-fi button asset into src/kofi-asset.ts
 npm run package     # builds and zips dist/ into strava-bulk-gpx.zip for store upload
 ```
 
@@ -158,7 +157,6 @@ The project layout:
 ├── scripts/
 │   ├── clean.js            # wipes dist/ before each build
 │   ├── build-icons.js      # sharp-based SVG → PNG renderer
-│   ├── build-kofi.js       # fetches kofi6.png and emits src/kofi-asset.ts
 │   └── build-i18n.js       # emits src/i18n-messages.ts from _locales/en/messages.json
 └── src/
     ├── content.ts          # entry: wires the toolbar and rows, runs exports, observes Strava's table
@@ -182,7 +180,7 @@ The project layout:
     ├── i18n.ts             # typed t() over chrome.i18n, with English fallback
     ├── i18n-messages.ts    # generated English fallback strings (npm run i18n)
     ├── types.ts            # shared interfaces (ActivityRow, ProgressEvent, …)
-    ├── kofi-asset.ts       # generated base64 data URL for the Ko-fi button
+    ├── kofi.png            # Ko-fi's button artwork, inlined into the bundle as a data URL
     └── styles.css          # toolbar + row styling, sbgx-* namespaced
 ```
 
