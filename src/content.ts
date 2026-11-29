@@ -187,6 +187,7 @@ function renderRowControls(row: HTMLTableRowElement): void {
 			await downloadSingle(a, format, {
 				names: STATE.names,
 				trimRadius: trim,
+				trimShift: STATE.trimShift,
 				onProgress: (ev) => {
 					if (STATE.busy || ev.stage !== 'throttled') return;
 					waited = true;
@@ -785,6 +786,7 @@ async function runExport(
 		signal: controller.signal,
 		names: STATE.names,
 		trimRadius,
+		trimShift: STATE.trimShift,
 		splitBytes: STATE.splitMb * 1_000_000,
 		onSaved: (ids) => {
 			savedParts++;
