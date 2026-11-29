@@ -12,6 +12,7 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 - **Screen readers hear the status line.** Results, errors and rate-limit waits go through a visually hidden live region (progress once per stage, not once per file) - row download errors had been silent since they stopped being an `alert()`. The ⋯ and ✕ buttons, each row's checkbox and the ✓ of an exported activity have accessible names, and the spinner turns slowly under `prefers-reduced-motion`.
 - **The activity-page script stops watching.** On activity pages without an export menu (someone else's, or without GPS) it looked for one on every mutation for as long as the page was open. It now checks at most once per frame and gives up after 30 seconds.
 - **A release tag is verified before anything is published.** `release.yml` now refuses a tag that doesn't match `package.json`'s version, has no `CHANGELOG.md` entry, or isn't a commit on `main`, and runs the e2e suite - not just lint and unit tests - before building the release. The store receives the very zip attached to the GitHub release.
+- **CI installs dependencies twice instead of six times.** Lint, format, type-check and unit tests are steps of one job, and the e2e job does the build it tests. The job names changed (`Check`, `Build and E2E (Playwright)`), which matters if branch protection requires the old ones.
 
 ### Fixed
 
