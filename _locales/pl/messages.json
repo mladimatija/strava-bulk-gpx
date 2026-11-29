@@ -580,7 +580,148 @@
 		}
 	},
 	"cancelledFolder": {
-		"message": "Anulowano - w folderze zapisano już $COUNT$ plików.",
+		"message": "Anulowano - plików zapisanych już w folderze: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"pluralLocale": {
+		"message": "pl"
+	},
+	"preparingDownloadsOne": {
+		"message": "Przygotowywanie $COUNT$ pobrania…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "Zapisano $COUNT$ aktywność.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "Zapisano połączony GPX z $COUNT$ aktywnością.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Zapisano listę aktywności: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "Oznaczono jako wyeksportowane: $COUNT$ aktywność ($FORMAT$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Zapisano jedną aktywność połączoną z aktywności: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "Zapisano połączony TCX z aktywnościami: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "Dodano $COUNT$ aktywność z $PAGES$ stron.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Zatrzymano - dotąd dodano $COUNT$ aktywność.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "Odznaczono $COUNT$ aktywność bez GPS - nie ma eksportu $FORMAT$, tylko Oryginalny.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Anulowano - zapisano już $COUNT$ część ZIP.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "Zapisano GeoJSON z $COUNT$ aktywnością.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "Zapisano $COUNT$ aktywność w folderze.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Anulowano - plików zapisanych już w folderze: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",

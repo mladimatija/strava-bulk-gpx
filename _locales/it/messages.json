@@ -587,5 +587,146 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "it"
+	},
+	"preparingDownloadsOne": {
+		"message": "Preparazione di $COUNT$ download…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "$COUNT$ attività salvata.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "GPX unito salvato con $COUNT$ attività.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Elenco di $COUNT$ attività salvato.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "$COUNT$ attività segnata come esportata ($FORMAT$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Salvata un'attività unita da $COUNT$ attività.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "TCX unito salvato con $COUNT$ attività.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "Aggiunta $COUNT$ attività da $PAGES$ pagine.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Interrotto - finora aggiunta $COUNT$ attività.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "Deselezionata $COUNT$ attività senza GPS: non ha un'esportazione $FORMAT$, solo Originale.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Annullato - $COUNT$ parte ZIP era già stata salvata.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "GeoJSON salvato con $COUNT$ attività.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "$COUNT$ attività salvata nella cartella.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Annullato - $COUNT$ file era già stato salvato nella cartella.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
 	}
 }

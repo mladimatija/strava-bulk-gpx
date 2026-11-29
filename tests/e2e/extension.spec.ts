@@ -637,7 +637,7 @@ test.describe('cancel, retry and rate limits', () => {
 		// One activity left → a plain single-file download.
 		const { name } = await downloadFrom(extensionPage, () => retry.click());
 		expect(name).toBe('strava_9000000002.gpx');
-		await expect(status).toHaveText('Saved 1 activities.');
+		await expect(status).toHaveText('Saved 1 activity.');
 		await expect(failures).toBeHidden();
 	});
 
@@ -1062,7 +1062,7 @@ test.describe('selecting across pages', () => {
 		const status = extensionPage.locator('[data-role="status-text"]');
 		// The fixture's 3 GPS rows, both middle rows, and the last page's
 		// GPS row - not its indoor one (GPX mode).
-		await expect(status).toHaveText('Added 6 activities from 3 pages.');
+		await expect(status).toHaveText('Added 6 activities (pages checked: 3).');
 		await expect(extensionPage.locator('[data-role="count"]')).toHaveText('6 selected (5 not on this page)');
 		await expect(extensionPage.locator('.pagination .pages')).toHaveText('41-60 of 60');
 		await expect(extensionPage.locator('tr[data-sbgx-id="9000000008"] .sbgx-row-cb')).toBeChecked();
@@ -1084,7 +1084,7 @@ test.describe('selecting across pages', () => {
 		await installFakePager(extensionPage, ['', fakeRowsHtml(middle), fakeRowsHtml(last)], 0);
 		await extensionPage.locator('[data-role="select-new-pages"]').click();
 		const status = extensionPage.locator('[data-role="status-text"]');
-		await expect(status).toHaveText('Added 4 activities from 3 pages.');
+		await expect(status).toHaveText('Added 4 activities (pages checked: 3).');
 
 		// A slow page: cancel while waiting for it.
 		await extensionPage.locator('[data-role="clear"]').click();
@@ -1352,7 +1352,9 @@ test.describe('saved selection', () => {
 test.describe('selecting across pages, edge cases', () => {
 	test('without a pager, it selects the one page there is', async ({ extensionPage }) => {
 		await extensionPage.locator('[data-role="select-pages"]').click();
-		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Added 3 activities from 1 pages.');
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
+			'Added 3 activities (pages checked: 1).',
+		);
 		await expect(extensionPage.locator('[data-role="select-pages"]')).toBeEnabled();
 	});
 
@@ -1406,7 +1408,7 @@ test.describe('split zips, edge cases', () => {
 		await expect.poll(() => downloads.length).toBe(1);
 		await extensionPage.locator('[data-role="cancel"]').click();
 		const status = extensionPage.locator('[data-role="status-text"]');
-		await expect(status).toHaveText('Cancelled - 1 zip parts were already saved.');
+		await expect(status).toHaveText('Cancelled - 1 zip part was already saved.');
 		expect(downloads).toEqual([expect.stringMatching(/_part1\.zip$/)]);
 		// Part 1's activity counts as exported; the others don't.
 		await expect(extensionPage.locator('.sbgx-done').nth(0)).toBeVisible();
@@ -1598,7 +1600,9 @@ test.describe('saved selection, after exports and page walks', () => {
 		const pages = [1, 2].map((p) => fakeRowsHtml([{ id: `900000010${p}`, sport: 'Run', title: `Page ${p}` }]));
 		await installFakePager(extensionPage, ['', ...pages], 0, { delayMs: 400 });
 		await extensionPage.locator('[data-role="select-pages"]').click();
-		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Added 5 activities from 3 pages.');
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
+			'Added 5 activities (pages checked: 3).',
+		);
 		await extensionPage.waitForTimeout(600);
 		expect(await evaluateInContentScript(extensionPage, 'globalThis.selectionWrites')).toBe(1);
 	});
@@ -2034,7 +2038,7 @@ test.describe('saving to a folder', () => {
 				.sort();
 
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001.gpx']);
 
 		// The same activity again: same name, same size - replaced.
@@ -2043,7 +2047,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('.sbgx-row-cb').first().check();
 		await expect(status).toHaveText('');
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001.gpx']);
 
 		// A file of another size under that name is not overwritten.
@@ -2052,7 +2056,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('.sbgx-row-cb').first().check();
 		await expect(status).toHaveText('');
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001-2.gpx', 'strava_9000000001.gpx']);
 	});
 
@@ -2079,7 +2083,7 @@ test.describe('saving to a folder', () => {
 		let downloads = 0;
 		extensionPage.on('download', () => downloads++);
 		await extensionPage.locator('[data-role="retry"]').click();
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxCount()).toBe(3);
 		expect(downloads).toBe(0);
 		// The folder's list covers both runs, not just the retried file.
@@ -2110,7 +2114,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('[data-role="cancel"]').click();
 		release();
 		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
-			'Cancelled - 1 files were already saved to the folder.',
+			'Cancelled - 1 file was already saved to the folder.',
 		);
 		// What's in the folder counts as exported; the rest doesn't.
 		await expect(extensionPage.locator('.sbgx-done:visible')).toHaveCount(1);
