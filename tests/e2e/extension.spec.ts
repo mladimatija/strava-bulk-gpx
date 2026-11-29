@@ -1869,6 +1869,41 @@ test.describe('single downloads, rate limits', () => {
 	});
 });
 
+test.describe("when Strava's page isn't what the extension expects", () => {
+	test('a page without an activity table gets a console note pointing at the issue tracker', async ({
+		extensionPage,
+	}) => {
+		const warnings: string[] = [];
+		extensionPage.on('console', (message) => {
+			if (message.type() === 'warning') warnings.push(message.text());
+		});
+		await extensionPage.route('**/athlete/training*', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'text/html',
+				body: '<html><body><h1>My Activities</h1></body></html>',
+			}),
+		);
+		await extensionPage.reload();
+		await expect
+			.poll(() => warnings.find((text) => text.includes('[Strava Bulk GPX Export]')), { timeout: 15_000 })
+			.toContain('No activity table found on this page');
+		expect(warnings.join()).toContain('https://github.com/mladimatija/strava-bulk-gpx/issues');
+		await expect(extensionPage.locator('.sbgx-toolbar')).toHaveCount(0);
+	});
+
+	test('a normal page stays quiet', async ({ extensionPage }) => {
+		const warnings: string[] = [];
+		extensionPage.on('console', (message) => {
+			if (message.type() === 'warning') warnings.push(message.text());
+		});
+		await extensionPage.reload();
+		await extensionPage.waitForSelector('.sbgx-toolbar');
+		await extensionPage.waitForTimeout(11_000);
+		expect(warnings.filter((text) => text.includes('[Strava Bulk GPX Export]'))).toEqual([]);
+	});
+});
+
 test.describe('row button label', () => {
 	test('a row download that outlasts a format change comes back with the new format', async ({ extensionPage }) => {
 		let release: () => void = () => undefined;
