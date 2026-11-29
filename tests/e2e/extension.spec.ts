@@ -1819,6 +1819,52 @@ test.describe('single downloads, rate limits', () => {
 	});
 });
 
+test.describe('cancelling a one-activity download', () => {
+	test('Cancel stops a lone download while it waits out a rate limit', async ({ extensionPage }) => {
+		let hits = 0;
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			hits++;
+			await route.fulfill({ status: 429, headers: { 'Retry-After': '30' }, body: '' });
+		});
+		let downloads = 0;
+		extensionPage.on('download', () => downloads++);
+		await extensionPage.locator('.sbgx-row-cb').first().check();
+		await extensionPage.locator('[data-role="bulk"]').click();
+		const status = extensionPage.locator('[data-role="status-text"]');
+		await expect(status).toContainText('Strava is limiting requests');
+
+		await extensionPage.locator('[data-role="cancel"]').click();
+		await expect(status).toHaveText('Cancelled - nothing was saved.');
+		// The toolbar is usable again at once, not after the 30 s wait.
+		await expect(extensionPage.locator('[data-role="bulk"]')).toBeEnabled();
+		await expect(extensionPage.locator('[data-role="cancel"]')).toBeHidden();
+		expect(hits).toBe(1);
+		expect(downloads).toBe(0);
+		await expect(extensionPage.locator('.sbgx-done:visible')).toHaveCount(0);
+	});
+
+	test('Cancel stops a lone download whose response is still on its way', async ({ extensionPage }) => {
+		let release: () => void = () => undefined;
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			await held;
+			await route
+				.fulfill({ status: 200, contentType: 'application/gpx+xml', body: gpxBody('9000000001') })
+				.catch(() => undefined);
+		});
+		let downloads = 0;
+		extensionPage.on('download', () => downloads++);
+		await extensionPage.locator('.sbgx-row-cb').first().check();
+		await extensionPage.locator('[data-role="bulk"]').click();
+		await expect(extensionPage.locator('[data-role="cancel"]')).toBeVisible();
+		await extensionPage.locator('[data-role="cancel"]').click();
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Cancelled - nothing was saved.');
+		release();
+		await extensionPage.waitForTimeout(300);
+		expect(downloads).toBe(0);
+	});
+});
+
 test.describe('GeoJSON merge', () => {
 	test('merges the selection into one GeoJSON, a feature per activity in time order', async ({ extensionPage }) => {
 		const starts: Record<string, string> = {

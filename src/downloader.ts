@@ -311,19 +311,20 @@ function fileType(format: ExportFormat): string {
  * which an anchor would save as the file (or navigate to).
  *
  * A rate-limited request waits and retries like a bulk run's
- * ({@link fetchThrottled}); `onProgress` hears about the wait.
+ * ({@link fetchThrottled}); `options.onProgress` hears about the wait, and
+ * aborting `options.signal` stops the fetch or the wait - nothing is saved.
  */
 export async function downloadSingle(
 	activity: ActivityRow,
 	format: ExportFormat,
-	names: NamePattern = 'id',
-	trimRadius = 0,
-	onProgress?: ProgressCallback,
+	options: Pick<BulkOptions, 'names' | 'trimRadius' | 'onProgress' | 'signal'> = {},
 ): Promise<void> {
-	const res = await fetchThrottled(activity.id, format, { resumeAt: 0 }, undefined, onProgress);
+	const { names = 'id', trimRadius = 0, onProgress, signal } = options;
+	const res = await fetchThrottled(activity.id, format, { resumeAt: 0 }, signal, onProgress);
 	const problem = exportProblem(res, format);
 	if (problem) throw new Error(problem);
 	const { path, data } = await exportFile(activity, res, format, names, trimRadius);
+	signal?.throwIfAborted();
 	downloadBlob(baseName(path), new Blob([data], { type: fileType(format) }));
 }
 
@@ -476,7 +477,9 @@ export async function downloadBulk(
 	const { onProgress, signal, names = 'id', trimRadius = 0, splitBytes = 0, onSaved, confirmPart } = options;
 	if (activities.length === 0) return { ok: 0, failed: [], parts: 0 };
 	if (activities.length === 1) {
-		await downloadSingle(activities[0]!, format, names, trimRadius, onProgress);
+		// The whole of `options`, signal included: Cancel has to work for a
+		// lone download too - it can sit out a rate limit for minutes.
+		await downloadSingle(activities[0]!, format, options);
 		onSaved?.([activities[0]!.id]);
 		return { ok: 1, failed: [], parts: 1 };
 	}
