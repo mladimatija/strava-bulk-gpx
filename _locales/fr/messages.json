@@ -587,5 +587,155 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "fr"
+	},
+	"preparingDownloadsOne": {
+		"message": "Préparation de $COUNT$ téléchargement…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "$COUNT$ activité enregistrée.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "GPX fusionné enregistré avec $COUNT$ activité.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Liste de $COUNT$ activité enregistrée.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "$COUNT$ activité marquée comme exportée ($FORMAT$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Une activité enregistrée, jointe à partir de $COUNT$ activité.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "TCX fusionné enregistré avec $COUNT$ activité.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "$COUNT$ activité ajoutée depuis $PAGES$ pages.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Arrêté - $COUNT$ activité ajoutée jusqu'ici.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "$COUNT$ activité sans GPS désélectionnée - elle n'a pas d'export $FORMAT$, seulement Original.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Annulé - $COUNT$ partie ZIP était déjà enregistrée.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "GeoJSON enregistré avec $COUNT$ activité.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "$COUNT$ activité enregistrée dans le dossier.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Annulé - $COUNT$ fichier était déjà enregistré dans le dossier.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"mergeTooLarge": {
+		"message": "Trop de données à fusionner en un seul fichier : les traces dépassent $SIZE$ au total. Sélectionnez moins d'activités ou utilisez Télécharger la sélection.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

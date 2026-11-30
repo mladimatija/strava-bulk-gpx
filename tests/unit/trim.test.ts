@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gpx, parseXml, tcx } from './helpers/dom.ts';
-import { trimGpx, trimTcx } from '../../src/trim.ts';
+import { MAX_SHIFT, parseTrimShift, randomTrimShift, trimGpx, trimTcx, type TrimShift } from '../../src/trim.ts';
 
 const start = '2026-05-06T07:00:00.000Z';
 
@@ -88,4 +88,64 @@ void test('TCX: nothing located left is an error', () => {
 		/the whole track is within the hidden distance/,
 	);
 	assert.throws(() => trimTcx(tcx('Other', start, [0, 50]), 500), /the whole track is within the hidden distance/);
+});
+
+// A track running due east along 45°N, a point every 50 m for 2 km, so each
+// point's distance from the start is known. (0.001° of longitude is 78.7 m.)
+const STEP_M = 50;
+const EAST_LINE: [number, number][] = Array.from({ length: 41 }, (_, i) => [45, 13 + (i * STEP_M) / 78_714]);
+
+/** Distances from the start, in metres, of the points a trimmed GPX keeps. */
+function keptDistances(xml: string): number[] {
+	return Array.from(parseXml(xml).getElementsByTagName('trkpt')).map(
+		(pt) => Math.round(((Number(pt.getAttribute('lon')) - 13) * 78_714) / STEP_M) * STEP_M,
+	);
+}
+
+void test('a shifted zone is centred off the start and is one and a half radii wide', () => {
+	// 200 m, zone moved 100 m east (half a radius): around the start it
+	// covers -200 m … 400 m; around the end (2000 m), 1800 m … 2400 m.
+	const kept = keptDistances(trimGpx(gpx('run', start, EAST_LINE), 200, [0.5, 0]));
+	assert.equal(kept[0], 450);
+	assert.equal(kept.at(-1), 1750);
+	// Moved 100 m west instead: -400 m … 200 m and 1600 m … 2200 m.
+	const west = keptDistances(trimGpx(gpx('run', start, EAST_LINE), 200, [-0.5, 0]));
+	assert.equal(west[0], 250);
+	assert.equal(west.at(-1), 1550);
+	// The zone is 600 m across whatever the shift - a zero shift included -
+	// so its size gives nothing away about where in it the start is.
+	const none = keptDistances(trimGpx(gpx('run', start, EAST_LINE), 200, [0, 0]));
+	assert.equal(none[0], 350);
+	assert.equal(none.at(-1), 1650);
+});
+
+void test('whatever the shift, everything within the chosen radius of the start and end is hidden', () => {
+	for (let i = 0; i < 200; i++) {
+		const shift = randomTrimShift();
+		assert.ok(Math.hypot(...shift) <= MAX_SHIFT);
+		const kept = keptDistances(trimGpx(gpx('run', start, EAST_LINE), 300, shift));
+		assert.ok(kept.length > 0);
+		for (const d of kept) assert.ok(d > 300 && d < 1700, `kept a point ${d} m along with shift ${shift.join()}`);
+		// And never more than two radii from an end.
+		assert.ok(kept[0]! <= 650 && kept.at(-1)! >= 1350);
+	}
+});
+
+void test('TCX uses the same shifted zones', () => {
+	const distances = EAST_LINE.map((_, i) => i * STEP_M);
+	const shift: TrimShift = [0.5, 0];
+	const doc = parseXml(trimTcx(tcx('Running', start, distances, EAST_LINE), 200, shift));
+	const located = Array.from(doc.getElementsByTagName('Trackpoint'))
+		.filter((tp) => tp.getElementsByTagName('Position').length > 0)
+		.map((tp) => Number(tp.getElementsByTagName('DistanceMeters')[0]!.textContent));
+	assert.equal(located[0], 450);
+	assert.equal(located.at(-1), 1750);
+});
+
+void test('a stored shift is used only when it is a pair of numbers within the limit', () => {
+	assert.deepEqual(parseTrimShift([0.3, -0.4]), [0.3, -0.4]);
+	assert.deepEqual(parseTrimShift([0, 0]), [0, 0]);
+	for (const bad of [undefined, null, 'x', [0.3], [0.3, 0.4, 0.1], [0.5, 0.5], ['0.1', 0.1], [NaN, 0], [Infinity, 0]]) {
+		assert.equal(parseTrimShift(bad), null);
+	}
 });

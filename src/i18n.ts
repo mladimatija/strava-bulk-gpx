@@ -73,3 +73,42 @@ export function t(key: MessageKey, substitutions?: string | string[]): string {
 	if (template) return applySubstitutions(template, substitutions);
 	return key;
 }
+
+/**
+ * Messages that come in two wordings: `<key>` for several, `<key>One` for a
+ * count the language treats as singular ("Saved 1 activity.").
+ */
+export type PluralKey = { [K in MessageKey]: `${K}One` extends MessageKey ? K : never }[MessageKey];
+
+let pluralRules: Intl.PluralRules | undefined;
+
+/**
+ * The plural rules of the language the messages are in. That's the
+ * `pluralLocale` message rather than the browser's UI language: Chrome falls
+ * back to English messages for a language we don't ship, and English text
+ * needs English rules (in Croatian, 21 counts as "one").
+ */
+function rules(): Intl.PluralRules {
+	if (!pluralRules) {
+		try {
+			pluralRules = new Intl.PluralRules(t('pluralLocale'));
+		} catch {
+			pluralRules = new Intl.PluralRules('en');
+		}
+	}
+	return pluralRules;
+}
+
+/**
+ * {@link t} for a message about `count` things: picks the singular wording
+ * when the language calls for it. `count` is the first substitution, `rest`
+ * the ones after it.
+ *
+ * Chrome's i18n has no plurals of its own. Two forms are enough because
+ * languages with more (Czech, Polish, Russian) word their `<key>` so it
+ * reads right for every count that isn't "one" - "Uloženo aktivit: 3".
+ */
+export function tn(key: PluralKey, count: number, rest: string[] = []): string {
+	const one = rules().select(count) === 'one';
+	return t(one ? `${key}One` : key, [String(count), ...rest]);
+}

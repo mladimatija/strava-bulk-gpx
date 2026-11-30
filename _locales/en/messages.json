@@ -378,7 +378,7 @@
 		}
 	},
 	"selectedPages": {
-		"message": "Added $COUNT$ activities from $PAGES$ pages.",
+		"message": "Added $COUNT$ activities (pages checked: $PAGES$).",
 		"description": "Shown when selecting across pages finishes. COUNT is how many activities were added to the selection, PAGES how many pages were visited.",
 		"placeholders": {
 			"count": { "content": "$1", "example": "57" },
@@ -546,6 +546,118 @@
 		"description": "Status after cancelling a folder backup part-way. COUNT is the number of files already written; they stay in the folder.",
 		"placeholders": {
 			"count": { "content": "$1", "example": "40" }
+		}
+	},
+	"pluralLocale": {
+		"message": "en",
+		"description": "Not shown. The BCP 47 tag of this file's language (e.g. \"de\", \"pt-BR\"), used to pick singular or plural wording: for a count this language treats as singular, the message named <key>One is shown instead of <key>."
+	},
+	"preparingDownloadsOne": {
+		"message": "Preparing $COUNT$ download…",
+		"description": "Singular form of preparingDownloads: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the preparingDownloads text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "Saved $COUNT$ activity.",
+		"description": "Singular form of savedActivities: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedActivities text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedMergedOne": {
+		"message": "Saved merged GPX with $COUNT$ activity.",
+		"description": "Singular form of savedMerged: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedMerged text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedCsvOne": {
+		"message": "Saved a list of $COUNT$ activity.",
+		"description": "Singular form of savedCsv: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedCsv text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"historyImportedOne": {
+		"message": "Marked $COUNT$ activity as exported ($FORMAT$).",
+		"description": "Singular form of historyImported: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the historyImported text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" },
+			"format": { "content": "$2", "example": "GPX" }
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Saved one activity joined from $COUNT$ activity.",
+		"description": "Singular form of savedJoined: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedJoined text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "Saved merged TCX with $COUNT$ activity.",
+		"description": "Singular form of savedMergedTcx: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedMergedTcx text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"selectedPagesOne": {
+		"message": "Added $COUNT$ activity (pages checked: $PAGES$).",
+		"description": "Singular form of selectedPages: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the selectedPages text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" },
+			"pages": { "content": "$2", "example": "3" }
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Stopped - added $COUNT$ activity so far.",
+		"description": "Singular form of selectPagesStopped: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the selectPagesStopped text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "Deselected $COUNT$ activity without GPS - it has no $FORMAT$ export, only Original.",
+		"description": "Singular form of noGpsDeselected: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the noGpsDeselected text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" },
+			"format": { "content": "$2", "example": "GPX" }
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Cancelled - $COUNT$ zip part was already saved.",
+		"description": "Singular form of cancelledAfterParts: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the cancelledAfterParts text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "Saved GeoJSON with $COUNT$ activity.",
+		"description": "Singular form of savedGeojson: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedGeojson text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"savedToFolderOne": {
+		"message": "Saved $COUNT$ activity to the folder.",
+		"description": "Singular form of savedToFolder: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the savedToFolder text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Cancelled - $COUNT$ file was already saved to the folder.",
+		"description": "Singular form of cancelledFolder: shown when COUNT is a number this language counts as one (see pluralLocale). Languages without a separate singular repeat the cancelledFolder text.",
+		"placeholders": {
+			"count": { "content": "$1", "example": "1" }
+		}
+	},
+	"mergeTooLarge": {
+		"message": "Too much to merge into one file: the tracks add up to more than $SIZE$. Select fewer activities, or use Download selected.",
+		"description": "Error when the activities selected for a merge add up to more data than a browser tab can combine. SIZE is the limit, e.g. \"150 MB\". 'Download selected' is the toolbar button - use your translation of downloadSelected.",
+		"placeholders": {
+			"size": { "content": "$1", "example": "150 MB" }
 		}
 	}
 }

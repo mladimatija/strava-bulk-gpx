@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existingSize, writeFile } from '../../src/folder.ts';
+import { existingSize, readTextFile, writeFile } from '../../src/folder.ts';
 
 /** An in-memory directory: just enough of FileSystemDirectoryHandle for folder.ts. */
 class FakeDir {
@@ -30,7 +30,11 @@ class FakeDir {
 			this.files.set(name, new Uint8Array());
 		}
 		return Promise.resolve({
-			getFile: () => Promise.resolve({ size: this.files.get(name)!.byteLength }),
+			getFile: () =>
+				Promise.resolve({
+					size: this.files.get(name)!.byteLength,
+					text: () => Promise.resolve(new TextDecoder().decode(this.files.get(name))),
+				}),
 			createWritable: () => {
 				let written: Uint8Array = new Uint8Array();
 				return Promise.resolve({
@@ -88,4 +92,12 @@ void test('a failed write is aborted and reported', async () => {
 	root.failing.add('a.gpx');
 	await assert.rejects(writeFile(handle(root), 'a.gpx', new Uint8Array([1])), /disk full/);
 	assert.equal(root.aborted, 1);
+});
+
+void test('a text file is read back; a missing one reads as null', async () => {
+	const root = new FakeDir();
+	await writeFile(handle(root), 'strava_activities.csv', 'id\r\n1\r\n');
+	assert.equal(await readTextFile(handle(root), 'strava_activities.csv'), 'id\r\n1\r\n');
+	assert.equal(await readTextFile(handle(root), 'missing.csv'), null);
+	assert.equal(await readTextFile(handle(root), 'Run/missing.csv'), null);
 });

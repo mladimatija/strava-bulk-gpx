@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/dom.ts';
-import { activitiesCsv, activityIdsFromCsv, parseCsv } from '../../src/csv.ts';
+import { activitiesCsv, activityIdsFromCsv, mergeCsv, parseCsv } from '../../src/csv.ts';
 import type { ActivityRow } from '../../src/types.ts';
 
 function row(id: string, name: string, extra: Partial<ActivityRow> = {}): ActivityRow {
@@ -67,4 +67,59 @@ void test('activity ids are read from the first column, skipping the header and 
 	const stravaArchive = 'Activity ID,Activity Date,Activity Name\r\n123,"May 6, 2026",Run\r\n123,x,y\r\n456,x,y\r\n';
 	assert.deepEqual(activityIdsFromCsv(stravaArchive), ['123', '456']);
 	assert.deepEqual(activityIdsFromCsv('name,id\r\nRun,1\r\n'), []);
+});
+
+void test('a folder list keeps earlier runs: new files are appended, rewritten ones replaced in place', () => {
+	const first = activitiesCsv(
+		[row('1', 'Morning Run'), row('2', 'Lunch Ride')],
+		new Map([
+			['1', 'strava_1.gpx'],
+			['2', 'strava_2.gpx'],
+		]),
+	);
+	// A retry writes activity 3; a later run rewrites activity 1 under a new title.
+	const retry = activitiesCsv([row('3', 'Evening Walk')], new Map([['3', 'strava_3.gpx']]));
+	const later = activitiesCsv([row('1', 'Morning Run (renamed)')], new Map([['1', 'strava_1.gpx']]));
+	const rows = parseCsv(mergeCsv(mergeCsv(first, retry), later));
+	assert.deepEqual(
+		rows.slice(1).map((r) => [r[0], r[2], r[5]]),
+		[
+			['1', 'strava_1.gpx', 'Morning Run (renamed)'],
+			['2', 'strava_2.gpx', 'Lunch Ride'],
+			['3', 'strava_3.gpx', 'Evening Walk'],
+		],
+	);
+	assert.equal(rows.length, 4);
+});
+
+void test('the same activity in two files keeps both rows', () => {
+	const gpx = activitiesCsv([row('1', 'Run')], new Map([['1', 'strava_1.gpx']]));
+	const tcx = activitiesCsv([row('1', 'Run')], new Map([['1', 'strava_1.tcx']]));
+	const files = parseCsv(mergeCsv(gpx, tcx))
+		.slice(1)
+		.map((r) => r[2]);
+	assert.deepEqual(files, ['strava_1.gpx', 'strava_1.tcx']);
+});
+
+void test('merged lists line columns up by header, and survive formulas and quotes', () => {
+	const old = activitiesCsv([row('1', '=SUM(A1), "x"')], new Map([['1', 'a.gpx']]));
+	const wider = row('2', 'Ride', {
+		columns: [
+			{ label: 'Elevation', value: '587 m' },
+			{ label: 'Title', value: 'Ride' },
+		],
+	});
+	const rows = parseCsv(mergeCsv(old, activitiesCsv([wider], new Map([['2', 'b.gpx']]))));
+	assert.deepEqual(rows[0]!.slice(4), ['Sport', 'Title', 'Distance', 'Elevation']);
+	assert.deepEqual(rows[1]!.slice(4), ['Run', '\'=SUM(A1), "x"', '10.07 km', '']);
+	assert.deepEqual(rows[2]!.slice(4), ['', 'Ride', '', '587 m']);
+	// Merging is idempotent: the defusing apostrophe isn't doubled.
+	const again = mergeCsv(mergeCsv(old, old), old);
+	assert.equal(again, old);
+});
+
+void test('a file that is not one of our lists is replaced', () => {
+	const ours = activitiesCsv([row('1', 'Run')], new Map([['1', 'a.gpx']]));
+	assert.equal(mergeCsv('', ours), ours);
+	assert.equal(mergeCsv('just,two\r\n1,2\r\n', ours), ours);
 });

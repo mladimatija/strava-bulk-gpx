@@ -6,18 +6,7 @@ import globals from 'globals';
 export default tseslint.config(
 	// Ignore-list must live in its own object with no other keys.
 	{
-		ignores: [
-			'node_modules/**',
-			'dist/**',
-			'.vite/**',
-			'.turbo/**',
-			'coverage/**',
-			'icons/icon-*.png',
-			// Auto-generated from the Ko-fi PNG - a giant base64 string,
-			// linting it produces noise without value.
-			'src/kofi-asset.ts',
-			'*.zip',
-		],
+		ignores: ['node_modules/**', 'dist/**', '.vite/**', '.turbo/**', 'coverage/**', 'icons/icon-*.png', '*.zip'],
 	},
 
 	// Baseline JS rules - apply everywhere (TS, JS, MJS).
@@ -89,7 +78,7 @@ export default tseslint.config(
 		},
 	},
 
-	// Node.js build scripts (clean, build-icons, build-kofi). No type info is
+	// Node.js build scripts (clean, build-icons, build-i18n). No type info is
 	// involved; these are pure Node ESM.
 	{
 		files: ['scripts/**/*.js', 'eslint.config.mjs'],

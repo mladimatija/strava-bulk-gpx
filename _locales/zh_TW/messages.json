@@ -587,5 +587,155 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "zh-TW"
+	},
+	"preparingDownloadsOne": {
+		"message": "準備下載 $COUNT$ 項…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "已儲存 $COUNT$ 項活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "已儲存合併的 GPX，包含 $COUNT$ 項活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "已儲存 $COUNT$ 項活動的清單。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "已將 $COUNT$ 項活動標記為已匯出 ($FORMAT$)。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "已儲存由 $COUNT$ 項活動合併而成的一個活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "已儲存包含 $COUNT$ 項活動的合併 TCX。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "已從 $PAGES$ 頁中加入 $COUNT$ 項活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "已停止 - 目前已加入 $COUNT$ 項活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "已取消選擇 $COUNT$ 項無 GPS 的活動 - 它們沒有 $FORMAT$ 匯出，只有原始檔案。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "已取消 - 已儲存 $COUNT$ 個 ZIP 分割檔。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "已儲存 GeoJSON，包含 $COUNT$ 項活動。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "已將 $COUNT$ 項活動儲存到資料夾。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "已取消 - 已有 $COUNT$ 個檔案儲存到資料夾。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"mergeTooLarge": {
+		"message": "資料過多，無法合併為一個檔案: 軌跡總計超過 $SIZE$。請減少所選活動，或使用「下載所選」。",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

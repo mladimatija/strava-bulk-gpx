@@ -4,6 +4,7 @@
 
 import type { DateOrder } from './dates.ts';
 import { t } from './i18n.ts';
+import { parseTrimShift, randomTrimShift, type TrimShift } from './trim.ts';
 import type { ActivityRow, ExportFormat, MergeMode, NamePattern } from './types.ts';
 import { defaultLengthUnit, type LengthUnit } from './units.ts';
 
@@ -41,6 +42,12 @@ export interface State {
 	 * distance as typed with its unit - so a rebuilt toolbar shows it too.
 	 */
 	trimMenu: { choice: string; customValue: string; unit: LengthUnit };
+	/**
+	 * Where Hide start/end puts its zones relative to a track's ends (see
+	 * trim.ts). Drawn once per install and saved, so every trimmed file hides
+	 * the same zone around the same place.
+	 */
+	trimShift: TrimShift;
 	/** Start a new zip after this many MB of files, 0 = never split. */
 	splitMb: number;
 	/**
@@ -82,6 +89,7 @@ export const STATE: State = {
 	trim: 0,
 	trimLabel: '',
 	trimMenu: { choice: '0', customValue: '', unit: defaultLengthUnit(navigator.language) },
+	trimShift: [0, 0],
 	splitMb: 500,
 	dateOrder: null,
 	abort: null,
@@ -95,6 +103,7 @@ export const FORMAT_STORAGE_KEY = 'exportFormat';
 export const NAMES_STORAGE_KEY = 'namePattern';
 export const MERGE_MODE_STORAGE_KEY = 'mergeMode';
 export const SPLIT_STORAGE_KEY = 'zipSplitMb';
+export const TRIM_SHIFT_STORAGE_KEY = 'trimShift';
 
 /** Narrow an untrusted stored value to a known format, defaulting to gpx. */
 export function parseFormat(value: unknown): ExportFormat {
@@ -152,13 +161,27 @@ export async function loadPreferences(): Promise<void> {
 			NAMES_STORAGE_KEY,
 			MERGE_MODE_STORAGE_KEY,
 			SPLIT_STORAGE_KEY,
+			TRIM_SHIFT_STORAGE_KEY,
 		]);
 		STATE.format = parseFormat(stored[FORMAT_STORAGE_KEY]);
 		STATE.names = parseNames(stored[NAMES_STORAGE_KEY]);
 		STATE.mergeMode = parseMergeMode(stored[MERGE_MODE_STORAGE_KEY]);
 		STATE.splitMb = parseSplit(stored[SPLIT_STORAGE_KEY] ?? 500);
+		const shift = parseTrimShift(stored[TRIM_SHIFT_STORAGE_KEY]);
+		if (shift) {
+			STATE.trimShift = shift;
+			return;
+		}
 	} catch {
 		// Keep the defaults - a broken storage area shouldn't block exports.
+	}
+	// First run (or unreadable storage): draw the shift, and keep it if we
+	// can. Unsaved, it holds for this page visit - still better than none.
+	STATE.trimShift = randomTrimShift();
+	try {
+		await chrome.storage.local.set({ [TRIM_SHIFT_STORAGE_KEY]: STATE.trimShift });
+	} catch (err) {
+		console.warn(`Could not save ${TRIM_SHIFT_STORAGE_KEY}`, err);
 	}
 }
 

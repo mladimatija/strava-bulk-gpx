@@ -587,5 +587,155 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "ja"
+	},
+	"preparingDownloadsOne": {
+		"message": "$COUNT$件のダウンロードを準備中…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "$COUNT$件のアクティビティを保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "$COUNT$ 件のアクティビティを統合した GPX を保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "$COUNT$件のアクティビティのリストを保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "$COUNT$件のアクティビティをエクスポート済みにしました ($FORMAT$)。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "$COUNT$件のアクティビティを結合した 1 つのアクティビティを保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "$COUNT$件のアクティビティを統合した TCX を保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "$PAGES$ページから$COUNT$件のアクティビティを追加しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "停止しました。ここまでに$COUNT$件を追加しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "GPS のないアクティビティ$COUNT$件の選択を解除しました。$FORMAT$ のエクスポートはなく、オリジナルのみです。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "キャンセルしました。ZIP の$COUNT$個のパートは保存済みです。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "$COUNT$ 件のアクティビティを統合した GeoJSON を保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "$COUNT$件のアクティビティをフォルダーに保存しました。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "キャンセルしました。$COUNT$個のファイルはフォルダーに保存済みです。",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"mergeTooLarge": {
+		"message": "1 つのファイルに統合するにはデータが多すぎます (トラックの合計が $SIZE$ を超えています)。アクティビティを減らすか、「選択をダウンロード」を使ってください。",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

@@ -32,7 +32,7 @@ Iterate with `npm run dev` for HMR, or `npm run build` then click the reload ico
 - `npm run format:check` - Prettier verification (use `npm run format` to fix).
 - `npm run type-check` - `tsc --noEmit` against the project tsconfig.
 
-CI runs the same three as separate jobs, plus the unit tests (`npm run test:unit`), a build job and the Playwright E2E suite. Run `npm run check` locally before pushing to avoid the CI ping-pong.
+CI runs the same three plus the unit tests (`npm run test:unit`) as steps of one **Check** job - all of them, even when an earlier one fails - and then builds and runs the Playwright E2E suite in a second job. Run `npm run check` locally before pushing to avoid the CI ping-pong.
 
 ## Pre-commit hooks
 
@@ -62,7 +62,7 @@ Use the bug report or feature request template (you'll be prompted on https://gi
 
 ## Releases
 
-Releases are tagged `vMAJOR.MINOR.PATCH`. Pushing a tag triggers `release.yml`, which runs `check` and the unit tests, builds, packages `dist/` as `strava-bulk-gpx.zip`, and attaches it to a GitHub Release with auto-generated release notes. If the repository has Chrome Web Store credentials (below), it then uploads the same zip to the store as a draft.
+Releases are tagged `vMAJOR.MINOR.PATCH`. Pushing a tag triggers `release.yml`, which runs three jobs in turn. **Verify** refuses the tag unless it matches `package.json`'s version, `CHANGELOG.md` has an entry for that version and the tagged commit is on `main`, then runs `check`, the unit tests and the e2e suite. **Release** builds, packages `dist/` as `strava-bulk-gpx.zip`, and attaches it to a GitHub Release with auto-generated release notes. **Store** uploads that same zip to the Chrome Web Store as a draft, if the repository has the credentials (below).
 
 `package.json.version` is the source of truth - `manifest.json.version` is overwritten at build time by `vite.config.ts` (a small `toChromeVersion()` helper strips SemVer prerelease suffixes so Chrome's manifest format stays happy), so don't edit it directly.
 
@@ -89,9 +89,9 @@ To cut a release, bump the version inside the PR and tag only after it's merged 
 
 ### Uploading to the Chrome Web Store from `release.yml` (optional)
 
-`scripts/upload-to-store.js` uploads the release zip through the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) (V2). The workflow step runs only when the `CWS_SERVICE_ACCOUNT_KEY` secret exists, so forks and a repository without credentials are unaffected. It signs in as a Google Cloud [service account](https://developer.chrome.com/docs/webstore/service-accounts), so there is no OAuth consent screen and no refresh token to expire. To turn it on:
+`scripts/upload-to-store.js` uploads the release zip through the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) (V2). The script skips itself when the `CWS_SERVICE_ACCOUNT_KEY` secret isn't set, so forks and a repository without credentials are unaffected. The key is passed to that one step only, in a job that installs no dependencies and runs no third-party action. It signs in as a Google Cloud [service account](https://developer.chrome.com/docs/webstore/service-accounts), so there is no OAuth consent screen and no refresh token to expire. To turn it on:
 
-1. In a Google Cloud project, enable the Chrome Web Store API and create a service account (it needs no roles). In the Chrome Web Store Developer Dashboard, add the service account's email address under **Account**. Then create a JSON key for the service account.
+1. In a Google Cloud project, enable the Chrome Web Store API and create a service account (it needs no roles). In the Chrome Web Store Developer Dashboard, open the publisher's **Settings** page and add the service account's email address under **Service account**. Then create a JSON key for the service account.
 2. Add the whole JSON key file as the repository **secret** `CWS_SERVICE_ACCOUNT_KEY`.
 3. Add repository **variables** `CWS_PUBLISHER_ID` (Developer Dashboard → Publisher → Settings) and `CWS_EXTENSION_ID` (the item's 32-character id).
 4. Leave the variable `CWS_AUTO_PUBLISH` unset to upload a draft only. Set it to `true` to submit each upload for review straight away - only sensible for releases that change nothing in the listing.
