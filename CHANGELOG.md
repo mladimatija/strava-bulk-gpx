@@ -123,6 +123,13 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 - **Remembers the export format.** The last-selected format (`GPX` / `TCX` / `Original`) is restored on the next page load. Stored locally via `chrome.storage.local` (new `storage` permission; see `PRIVACY.md`). Closes #20.
 
+## [1.0.1] - 2026-05-15
+
+### Fixed
+
+- **Toolbar text when `chrome.i18n` isn't available.** `t()` falls back to a built-in English copy of every string instead of rendering empty labels when a message lookup fails.
+- **Blank Ko-fi button after an offline build.** The build now notices a placeholder image left by a build without network access and fetches the real one; if that fails too, it keeps a recognisable placeholder rather than an empty one.
+
 ## [1.0.0] - 2026-05-14
 
 Initial public release.
