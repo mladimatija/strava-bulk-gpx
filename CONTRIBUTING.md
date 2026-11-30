@@ -62,7 +62,7 @@ Use the bug report or feature request template (you'll be prompted on https://gi
 
 ## Releases
 
-Releases are tagged `vMAJOR.MINOR.PATCH`. Pushing a tag triggers `release.yml`, which runs three jobs in turn. **Verify** refuses the tag unless it matches `package.json`'s version, `CHANGELOG.md` has an entry for that version and the tagged commit is on `main`, then runs `check`, the unit tests and the e2e suite. **Release** builds, packages `dist/` as `strava-bulk-gpx.zip`, and attaches it to a GitHub Release with auto-generated release notes. **Store** uploads that same zip to the Chrome Web Store as a draft, if the repository has the credentials (below).
+Releases are tagged `vMAJOR.MINOR.PATCH`. Pushing a tag triggers `release.yml`, which runs three jobs in turn. **Verify** refuses the tag unless it matches `package.json`'s version, `CHANGELOG.md` has an entry for that version and the tagged commit is on `main`, then runs `check`, the unit tests and the e2e suite. **Release** builds, packages `dist/` as `strava-bulk-gpx.zip`, and attaches it to a GitHub Release whose description is that version's `CHANGELOG.md` section (cut out by `scripts/release-notes.js`), the zip's SHA-256 and GitHub's generated list of merged pull requests. **Store** uploads that same zip to the Chrome Web Store as a draft, if the repository has the credentials (below).
 
 `package.json.version` is the source of truth - `manifest.json.version` is overwritten at build time by `vite.config.ts` (a small `toChromeVersion()` helper strips SemVer prerelease suffixes so Chrome's manifest format stays happy), so don't edit it directly.
 
@@ -86,6 +86,10 @@ To cut a release, bump the version inside the PR and tag only after it's merged 
    ```
 
 4. Once `release.yml` has published the GitHub Release, get its `strava-bulk-gpx.zip` into the Chrome Web Store: by hand through the dashboard, or - with the credentials below - `release.yml` has already uploaded it as a draft. Either way, update the listing texts, screenshots and privacy answers in the dashboard if the release changed them, then submit for review.
+
+### Release descriptions
+
+A release's description comes from `CHANGELOG.md`, so write the changelog entry for the reader of the release page. To fill in a release published before this was automated, or to refresh descriptions after correcting the changelog, run the **Release notes** workflow by hand (Actions → Release notes → Run workflow), for one tag or for all. It replaces the changelog block it wrote before and keeps everything else in a description.
 
 ### Uploading to the Chrome Web Store from `release.yml` (optional)
 
