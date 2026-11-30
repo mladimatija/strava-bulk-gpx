@@ -24,8 +24,8 @@ import {
 import { activityIdsFromCsv } from './csv.ts';
 import { directoryPicker } from './folder.ts';
 import { clearHistory, exportedAt, exportedTotal, loadHistory, recordExports } from './history.ts';
-import { t, type MessageKey } from './i18n.ts';
-import { firstRowHref, pagerButton, pagerText, turnPage } from './paging.ts';
+import { t, tn, type MessageKey, type PluralKey } from './i18n.ts';
+import { firstRowHref, pagerButton, pagerPresent, pagerText, turnPage } from './paging.ts';
 import { forgetSavedSelection, loadSelection, saveSelection } from './selection.ts';
 import {
 	effectiveTrim,
@@ -141,6 +141,9 @@ function renderRowControls(row: HTMLTableRowElement): void {
 	cb.type = 'checkbox';
 	cb.className = 'sbgx-row-cb';
 	cb.checked = STATE.selected.has(id);
+	// The row's own title says which activity the box selects.
+	const title = row.querySelector('a[href*="/activities/"]')?.textContent?.trim();
+	if (title) cb.setAttribute('aria-label', title);
 	// `click` rather than `change`: only the click event carries shiftKey.
 	// Keyboard toggles (Space) dispatch a click too.
 	cb.addEventListener('click', (e: MouseEvent) => {
@@ -174,7 +177,6 @@ function renderRowControls(row: HTMLTableRowElement): void {
 		const a = activityFromRow(row);
 		if (btn.disabled || !a) return;
 		btn.disabled = true;
-		const old = btn.textContent ?? formatLabel(STATE.format);
 		btn.textContent = '…';
 		// Read the format from STATE at click time so changing the
 		// selector after rendering immediately affects what gets fetched.
@@ -185,10 +187,15 @@ function renderRowControls(row: HTMLTableRowElement): void {
 		let waited = false;
 		btn.title = t('rowButtonTitle', formatLabel(format));
 		try {
-			await downloadSingle(a, format, STATE.names, trim, (ev) => {
-				if (STATE.busy || ev.stage !== 'throttled') return;
-				waited = true;
-				showProgress(ev, '');
+			await downloadSingle(a, format, {
+				names: STATE.names,
+				trimRadius: trim,
+				trimShift: STATE.trimShift,
+				onProgress: (ev) => {
+					if (STATE.busy || ev.stage !== 'throttled') return;
+					waited = true;
+					showProgress(ev, '');
+				},
 			});
 			// A trimmed file isn't a backup of the activity.
 			if (trim === 0) rememberExports([a.id], format);
@@ -202,7 +209,10 @@ function renderRowControls(row: HTMLTableRowElement): void {
 			if (!STATE.busy) setStatus(message, 'err');
 		} finally {
 			btn.disabled = false;
-			btn.textContent = old;
+			// The format now, not the one this download started in: the
+			// selector may have changed meanwhile, and refreshRowButtons
+			// leaves a busy button's "…" alone.
+			btn.textContent = formatLabel(STATE.format);
 		}
 	});
 	dlCell.appendChild(btn);
@@ -318,9 +328,6 @@ function buildToolbar(): HTMLDivElement {
  */
 function wireMoreMenu(toolbar: HTMLDivElement): void {
 	const more = toolbarPart<HTMLDetailsElement>(toolbar, 'more');
-	document.addEventListener('click', (e) => {
-		if (more.open && !more.contains(e.target as Node)) more.open = false;
-	});
 	// The menu opens leftwards, unless the toolbar has wrapped the "⋯" too
 	// close to the left edge for it to fit.
 	const menu = more.querySelector<HTMLElement>('.sbgx-menu')!;
@@ -401,7 +408,7 @@ function wireMoreMenu(toolbar: HTMLDivElement): void {
 			await recordExports(ids, format);
 			renderExportBadges();
 			renderToolbarCounts();
-			setStatus(t('historyImported', [String(ids.length), formatLabel(format)]), 'ok');
+			setStatus(tn('historyImported', ids.length, [formatLabel(format)]), 'ok');
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
 			setStatus(t('downloadFailed', message), 'err');
@@ -450,8 +457,8 @@ function refreshRowButtons(): void {
 	const title = t('rowButtonTitle', label);
 	for (const btn of document.querySelectorAll<HTMLButtonElement>('.sbgx-btn-row')) {
 		// Don't clobber the "…" spinner state of a button that's currently
-		// downloading; the click handler restores the right label in its
-		// "finally" block.
+		// downloading; the click handler puts the current format's label
+		// back in its "finally" block.
 		if (!btn.disabled) btn.textContent = label;
 		btn.title = title;
 	}
@@ -573,6 +580,24 @@ function setStatus(text: string, kind: StatusKind = '', { spinner = false }: { s
 	toolbarPart(container, 'status-text').textContent = text;
 	container.dataset.kind = kind;
 	toolbarPart(container, 'spinner').hidden = !spinner;
+	announce(text, spinner);
+}
+
+/** What the live region last said, digits aside (see {@link announce}). */
+let lastAnnounced = '';
+
+/**
+ * Tell screen readers what the status line says, through a visually hidden
+ * live region: results, errors and waits were otherwise silent. Progress
+ * (`running`) is announced when its wording changes, not on every count -
+ * "Downloading 1 / 120…" once, rather than a hundred and twenty times.
+ */
+function announce(text: string, running: boolean): void {
+	if (!STATE.toolbar) return;
+	const shape = text.replace(/\d+/g, '#');
+	if (running && shape === lastAnnounced) return;
+	lastAnnounced = shape;
+	toolbarPart(STATE.toolbar, 'announce').textContent = text;
 }
 
 /**
@@ -609,6 +634,9 @@ function renderExportBadge(badge: HTMLElement, id: string): void {
 	const at = exportedAt(id, STATE.format);
 	badge.hidden = at === null;
 	badge.title = at === null ? '' : t('exportedOn', [formatLabel(STATE.format), new Date(at).toLocaleDateString()]);
+	// A bare "✓" says nothing to a screen reader; its tooltip does.
+	badge.setAttribute('role', 'img');
+	badge.setAttribute('aria-label', badge.title);
 }
 
 /** Re-evaluate every row's ✓ - after a format change or a history update. */
@@ -669,7 +697,7 @@ function dropUnexportable(): void {
 	if (dropped.length === 0) return;
 	for (const a of dropped) setSelected(a, false);
 	syncRowCheckboxes();
-	if (!STATE.busy) setStatus(t('noGpsDeselected', [String(dropped.length), formatLabel(STATE.format)]), 'warn');
+	if (!STATE.busy) setStatus(tn('noGpsDeselected', dropped.length, [formatLabel(STATE.format)]), 'warn');
 }
 
 /** Everything selected, on this page or others, in the order it was picked. */
@@ -687,7 +715,7 @@ function mergeKind(format: ExportFormat, mergeMode: MergeMode): MergeKind {
 /** The merge button's label and tooltip, and the status texts of a merge, by what it produces. */
 const MERGE_TEXT: Record<
 	MergeKind,
-	{ button: MessageKey; title: MessageKey | null; merging: MessageKey; saved: MessageKey }
+	{ button: MessageKey; title: MessageKey | null; merging: MessageKey; saved: PluralKey }
 > = {
 	tcx: { button: 'mergeSelectedTcx', title: 'mergeTcxTitle', merging: 'mergingTcx', saved: 'savedMergedTcx' },
 	tracks: { button: 'mergeSelected', title: null, merging: 'mergingGpx', saved: 'savedMerged' },
@@ -766,7 +794,7 @@ async function runExport(
 	STATE.lastRun = null;
 	renderToolbarCounts();
 	renderFailures();
-	setStatus(t('preparingDownloads', String(activities.length)), 'info', { spinner: true });
+	setStatus(tn('preparingDownloads', activities.length), 'info', { spinner: true });
 	// What's already saved when a run is cancelled stays saved: zip parts,
 	// or the files written to a folder.
 	let savedParts = 0;
@@ -779,6 +807,7 @@ async function runExport(
 		signal: controller.signal,
 		names: STATE.names,
 		trimRadius,
+		trimShift: STATE.trimShift,
 		splitBytes: STATE.splitMb * 1_000_000,
 		onSaved: (ids) => {
 			savedParts++;
@@ -829,16 +858,18 @@ async function runExport(
 
 /** The success message for a fully successful run. */
 function savedMessage(mode: RunMode, kind: MergeKind, result: BulkResult): string {
-	const count = String(result.ok);
-	if (mode === 'folder') return t('savedToFolder', count);
-	if (mode === 'merge') return t(MERGE_TEXT[kind].saved, count);
-	return result.parts > 1 ? t('savedActivitiesParts', [count, String(result.parts)]) : t('savedActivities', count);
+	if (mode === 'folder') return tn('savedToFolder', result.ok);
+	if (mode === 'merge') return tn(MERGE_TEXT[kind].saved, result.ok);
+	// Several zips hold several activities: no singular to word.
+	return result.parts > 1
+		? t('savedActivitiesParts', [String(result.ok), String(result.parts)])
+		: tn('savedActivities', result.ok);
 }
 
 /** What a cancelled run reports: what it had already saved, if anything. */
 function cancelledMessage(mode: RunMode, savedParts: number, savedFiles: number): string {
-	if (mode === 'folder') return savedFiles > 0 ? t('cancelledFolder', String(savedFiles)) : t('cancelled');
-	return savedParts > 0 ? t('cancelledAfterParts', String(savedParts)) : t('cancelled');
+	if (mode === 'folder') return savedFiles > 0 ? tn('cancelledFolder', savedFiles) : t('cancelled');
+	return savedParts > 0 ? tn('cancelledAfterParts', savedParts) : t('cancelled');
 }
 
 function handleBulkClick(): Promise<void> {
@@ -896,7 +927,7 @@ function handleCsvClick(): void {
 	const activities = collectSelectedActivities();
 	if (activities.length === 0) return;
 	downloadActivitiesCsv(activities);
-	setStatus(t('savedCsv', String(activities.length)), 'ok');
+	setStatus(tn('savedCsv', activities.length), 'ok');
 	// A previous run's failure list no longer describes what just happened.
 	STATE.lastRun = null;
 	renderFailures();
@@ -923,6 +954,14 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 	renderToolbarCounts();
 	const before = STATE.selected.size;
 	const pages = new Set<string>();
+	if (!pagerPresent()) {
+		// Without the pager only this page gets selected; if there are more,
+		// Strava's markup has changed under us.
+		console.warn(
+			`[Strava Bulk GPX Export] Strava's pager wasn't found, so only this page was selected. ` +
+				`If your list has more pages, please report it at ${ISSUES_URL}`,
+		);
+	}
 	const selectThisPage = (): void => {
 		selectVisible(onlyNew);
 		pages.add(firstRowHref() ?? '');
@@ -945,10 +984,10 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 			tick();
 			selectThisPage();
 		}
-		setStatus(t('selectedPages', [String(STATE.selected.size - before), String(pages.size)]), 'ok');
+		setStatus(tn('selectedPages', STATE.selected.size - before, [String(pages.size)]), 'ok');
 	} catch (err) {
 		if (controller.signal.aborted) {
-			setStatus(t('selectPagesStopped', String(STATE.selected.size - before)), 'warn');
+			setStatus(tn('selectPagesStopped', STATE.selected.size - before), 'warn');
 		} else {
 			const message = err instanceof Error ? err.message : String(err);
 			setStatus(t('downloadFailed', message), 'err');
@@ -963,6 +1002,38 @@ async function handleSelectPages(onlyNew: boolean): Promise<void> {
 }
 
 // ---------- Boot + observer ----------
+
+const ISSUES_URL = 'https://github.com/mladimatija/strava-bulk-gpx/issues';
+
+/** How long after load to wait for Strava's list before noting that it never came. */
+const TABLE_WAIT_MS = 10_000;
+
+/**
+ * Everything here hangs off Strava's markup - a table with activity links, a
+ * pager with certain class names - and when Strava changes it, the toolbar
+ * simply never appears. Say so in the console once, so that "the extension
+ * stopped working" comes with something to report. (A list with no
+ * activities has no table either; the note says as much.)
+ */
+function warnIfNoTable(): void {
+	if (STATE.toolbar || findActivitiesTable()) return;
+	console.warn(
+		`[Strava Bulk GPX Export] No activity table found on this page, so there is nothing to add export controls to. ` +
+			`If your activities are listed and the toolbar is missing, Strava's page has probably changed - please report it at ${ISSUES_URL}`,
+	);
+}
+
+/**
+ * Close the "⋯" menu on a click anywhere outside it. One listener for the
+ * life of the page, looking the menu up when it fires: Strava's re-renders
+ * can drop the toolbar and have it rebuilt, and a listener per toolbar would
+ * pile up, each holding on to a toolbar that's gone.
+ */
+function closeMenuOnOutsideClick(e: MouseEvent): void {
+	if (!STATE.toolbar) return;
+	const more = toolbarPart<HTMLDetailsElement>(STATE.toolbar, 'more');
+	if (more.open && !more.contains(e.target as Node)) more.open = false;
+}
 
 function tick(): void {
 	const table = findActivitiesTable();
@@ -989,7 +1060,9 @@ async function start(): Promise<void> {
 	// Activities without GPS were only selectable in Original mode; if the
 	// format has changed since (in another tab, say), they can't be exported.
 	for (const a of saved) if (a.hasGps || STATE.format === 'original') STATE.selected.set(a.id, a);
+	document.addEventListener('click', closeMenuOnOutsideClick);
 	tick();
+	window.setTimeout(warnIfNoTable, TABLE_WAIT_MS);
 	// Strava's React reflows the table on every search / sort / pagination.
 	// A single observer on the body handles all of it; the injection helpers
 	// are idempotent. One re-render is a burst of mutations, so they're

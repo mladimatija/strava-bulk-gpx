@@ -14,6 +14,11 @@ export function pagerButton(direction: 'previous_page' | 'next_page'): HTMLButto
 	return el instanceof HTMLButtonElement && !el.disabled && !el.classList.contains('disabled') ? el : null;
 }
 
+/** Whether Strava's pager is on the page at all. */
+export function pagerPresent(): boolean {
+	return document.querySelector('.pagination') !== null;
+}
+
 /** The pager's "21-40 of 3433", as Strava words it in the page's language. */
 export function pagerText(): string {
 	return (document.querySelector('.pagination .pages')?.textContent ?? '').trim().replace(/\s+/g, ' ');

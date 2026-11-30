@@ -27,7 +27,7 @@
 		"message": "Stáhnout GPX pro tuto aktivitu"
 	},
 	"preparingDownloads": {
-		"message": "Připravuji $COUNT$ stahování…",
+		"message": "Připravuji stahování: $COUNT$…",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -52,7 +52,7 @@
 		"message": "Vytvářím ZIP…"
 	},
 	"savedActivities": {
-		"message": "Uloženo $COUNT$ aktivit.",
+		"message": "Uloženo aktivit: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -170,7 +170,7 @@
 		"message": "Exportovat seznam (CSV)"
 	},
 	"savedCsv": {
-		"message": "Uložen seznam $COUNT$ aktivit.",
+		"message": "Uložen seznam aktivit: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -258,7 +258,7 @@
 		}
 	},
 	"historyImported": {
-		"message": "Označeno jako exportované: $COUNT$ aktivit ($FORMAT$).",
+		"message": "Označeno jako exportované ($FORMAT$), aktivit: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -399,7 +399,7 @@
 		}
 	},
 	"selectedPages": {
-		"message": "Přidáno $COUNT$ aktivit z $PAGES$ stránek.",
+		"message": "Přidáno aktivit: $COUNT$ (stránek: $PAGES$).",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -412,7 +412,7 @@
 		}
 	},
 	"selectPagesStopped": {
-		"message": "Zastaveno - zatím přidáno $COUNT$ aktivit.",
+		"message": "Zastaveno - zatím přidáno aktivit: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -427,7 +427,7 @@
 		"message": "Datum + název"
 	},
 	"noGpsDeselected": {
-		"message": "Zrušen výběr $COUNT$ aktivit bez GPS - nemají export $FORMAT$, jen Originál.",
+		"message": "Zrušen výběr aktivit bez GPS: $COUNT$. Nemají export $FORMAT$, jen Originál.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -461,7 +461,7 @@
 		"message": "Velká stahování se uloží jako několik ZIP souborů (…_part1.zip, …_part2.zip), každý hned, jak se naplní, aby velká záloha nevyčerpala paměť prohlížeče. Velikost se počítá ze souborů před kompresí."
 	},
 	"cancelledAfterParts": {
-		"message": "Zrušeno - $COUNT$ částí ZIP už bylo uloženo.",
+		"message": "Zrušeno - uložených částí ZIP: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -571,7 +571,7 @@
 		"message": "Zapíše každý soubor přímo do složky, kterou vyberete - bez ZIPu a bez omezení velikosti."
 	},
 	"savedToFolder": {
-		"message": "Uloženo $COUNT$ aktivit do složky.",
+		"message": "Uloženo aktivit do složky: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
@@ -580,11 +580,161 @@
 		}
 	},
 	"cancelledFolder": {
-		"message": "Zrušeno - $COUNT$ souborů už bylo do složky uloženo.",
+		"message": "Zrušeno - souborů už uložených do složky: $COUNT$.",
 		"placeholders": {
 			"count": {
 				"content": "$1",
 				"example": "40"
+			}
+		}
+	},
+	"pluralLocale": {
+		"message": "cs"
+	},
+	"preparingDownloadsOne": {
+		"message": "Připravuji stahování: $COUNT$…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "Uloženo aktivit: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "Uložen sloučený GPX s $COUNT$ aktivitou.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Uložen seznam aktivit: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "Označeno jako exportované ($FORMAT$), aktivit: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Uložena jedna aktivita spojená z $COUNT$ aktivity.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "Uloženo sloučené TCX s $COUNT$ aktivitou.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "Přidáno aktivit: $COUNT$ (stránek: $PAGES$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Zastaveno - zatím přidáno aktivit: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "Zrušen výběr aktivit bez GPS: $COUNT$. Nemají export $FORMAT$, jen Originál.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Zrušeno - uložených částí ZIP: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "Uložen GeoJSON s $COUNT$ aktivitou.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "Uloženo aktivit do složky: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Zrušeno - souborů už uložených do složky: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"mergeTooLarge": {
+		"message": "Na sloučení do jednoho souboru je toho příliš: trasy mají dohromady více než $SIZE$. Vyberte méně aktivit, nebo použijte Stáhnout vybrané.",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
 			}
 		}
 	}

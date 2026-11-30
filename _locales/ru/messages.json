@@ -587,5 +587,155 @@
 				"example": "40"
 			}
 		}
+	},
+	"pluralLocale": {
+		"message": "ru"
+	},
+	"preparingDownloadsOne": {
+		"message": "Подготовка $COUNT$ загрузки…",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedActivitiesOne": {
+		"message": "Сохранено тренировок: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedMergedOne": {
+		"message": "Сохранён объединённый GPX с $COUNT$ тренировкой.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedCsvOne": {
+		"message": "Список сохранён, тренировок: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"historyImportedOne": {
+		"message": "Отмечено как экспортированные: $COUNT$ ($FORMAT$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"savedJoinedOne": {
+		"message": "Сохранена одна тренировка, соединённая из тренировок: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"savedMergedTcxOne": {
+		"message": "Сохранён объединённый TCX, тренировок: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"selectedPagesOne": {
+		"message": "Добавлено тренировок: $COUNT$ (страниц: $PAGES$).",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			},
+			"pages": {
+				"content": "$2",
+				"example": "3"
+			}
+		}
+	},
+	"selectPagesStoppedOne": {
+		"message": "Остановлено - добавлено тренировок: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "57"
+			}
+		}
+	},
+	"noGpsDeselectedOne": {
+		"message": "Снят выбор с тренировок без GPS: $COUNT$. Для них нет экспорта $FORMAT$, только Оригинал.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			},
+			"format": {
+				"content": "$2",
+				"example": "GPX"
+			}
+		}
+	},
+	"cancelledAfterPartsOne": {
+		"message": "Отменено - уже сохранено частей ZIP: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "2"
+			}
+		}
+	},
+	"savedGeojsonOne": {
+		"message": "Сохранён GeoJSON с $COUNT$ тренировкой.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "5"
+			}
+		}
+	},
+	"savedToFolderOne": {
+		"message": "Сохранено тренировок в папку: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "120"
+			}
+		}
+	},
+	"cancelledFolderOne": {
+		"message": "Отменено - в папку уже сохранено файлов: $COUNT$.",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "40"
+			}
+		}
+	},
+	"mergeTooLarge": {
+		"message": "Слишком много данных для объединения в один файл: треки в сумме больше $SIZE$. Выберите меньше тренировок или используйте «Скачать выбранные».",
+		"placeholders": {
+			"size": {
+				"content": "$1",
+				"example": "150 MB"
+			}
+		}
 	}
 }

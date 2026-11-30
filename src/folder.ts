@@ -54,6 +54,19 @@ export async function existingSize(dir: FileSystemDirectoryHandle, path: string)
 	}
 }
 
+/** Text of the file at `path` under `dir`, or null when there's none. */
+export async function readTextFile(dir: FileSystemDirectoryHandle, path: string): Promise<string | null> {
+	const { folders, name } = splitPath(path);
+	const folder = await folderOf(dir, folders, false);
+	if (!folder) return null;
+	try {
+		return await (await (await folder.getFileHandle(name)).getFile()).text();
+	} catch (e) {
+		if (e instanceof DOMException && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) return null;
+		throw e;
+	}
+}
+
 /** Write `data` to `path` under `dir`, creating folders on the way and replacing a file already there. */
 export async function writeFile(
 	dir: FileSystemDirectoryHandle,

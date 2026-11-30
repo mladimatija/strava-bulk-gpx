@@ -44,10 +44,12 @@ When you open <https://www.strava.com/athlete/training>, the extension:
 - Click **Merge selected into one GPX** → a single `strava_merged_<date>.gpx` containing one `<trk>` per activity, in chronological order. Useful when you want a multi-day trip rendered as one track collection in RideWithGPS / Gaia / Komoot, or archived as a single file.
 - Set **⋯ → Merge GPX into → One activity (for re-upload)** and the button becomes **Join selected into one activity** → `strava_joined_<date>.gpx` with a single track and one segment per activity, in time order. That's the shape to upload back to Strava as one activity - say, a ride you accidentally stopped and restarted. Delete the original activities first: while the earliest one exists, Strava rejects the joined file as a "duplicate of" it (checked on strava.com in November 2026). Deleting them also deletes their kudos and comments. Activities that overlap in time are refused.
 - Set **⋯ → Merge GPX into → GeoJSON (for web maps)** and the button becomes **Merge selected into GeoJSON** → `strava_merged_<date>.geojson`: a FeatureCollection with one line per activity, in time order, each carrying the activity's id, name, sport, start time and Strava URL. It loads directly into web maps (Leaflet, MapLibre, geojson.io) and GIS tools such as QGIS. Heart rate and other sensor data are left out - GeoJSON has no standard place for them.
+- A merge is built in memory, so it stops with a message once the selected tracks add up to more than 150 MB (roughly 150 hour-long activities) rather than crash the tab. For more than that, use **Download selected** or a folder, which handle one file at a time.
 - In TCX mode the button reads **Merge selected into one TCX** → `strava_merged_<date>.tcx`: one activity with each selected activity as a lap, in time order, with distances carrying on from one to the next. In Original mode the merge button is disabled, with a tooltip explaining why (original uploads are mostly binary FIT files).
-- **⋯ → Hide start/end** hides the locations within 200 m, 500 m, 1 km or a **Custom…** distance of each activity's start and end before saving a GPX or TCX. A custom distance is typed in metres or feet - feet by default where your browser's locale measures in feet - and switching the unit keeps the number you typed. Strava's own map-visibility hiding only applies on strava.com, so your own exports otherwise show exactly where you start. Points elsewhere on the route that come within that distance of the start or end are hidden too, and the track is split there rather than drawn straight across the gap. GPX files lose those points; TCX files keep them with their time, heart rate, cadence and power, and lose only the position. Trimmed files end in `_trimmed`, carry a note in the file (`<metadata><desc>` in GPX, `<Notes>` in TCX), and don't count as exported. While it's on, a chip on the toolbar says so; it switches itself off when the page reloads. Original files (mostly binary FIT) can't be trimmed.
-- **⋯ → Save selected to a folder…** asks for a folder and writes each file straight into it as it arrives - no zip, no **Save part N** clicks, and nothing held in memory beyond the file being written, so it suits backups of any size. With **Sport folders** naming it creates real subfolders. A `strava_activities_<date>.csv` listing what was written goes next to the files. Running it again into the same folder replaces files that are the same size (the same export as before); a different file under a taken name gets a `-2`, `-3`, … suffix instead, so nothing is overwritten by something else. Chrome asks you to confirm the folder, and the access lasts for that page visit only. (It needs the browser's folder picker, which Chromium-based browsers have; where it's missing, the menu doesn't offer it.)
+- **⋯ → Hide start/end** hides the locations within at least 200 m, 500 m, 1 km or a **Custom…** distance of each activity's start and end before saving a GPX or TCX. "At least" because the hidden zone isn't centred on the start: a circle drawn exactly around your door gives the door away - the visible track stops at the same distance on every side, so a few files leaving in different directions pinpoint the centre. Instead the zone is one and a half times as wide and sits up to half the distance off to one side, in a direction picked at random once and then kept, so it always covers the full distance around the start while its centre is somewhere else. Someone who reconstructs the zone from your files learns that you start within half the distance of its centre, not where. (It remains a guard against casual readers of a shared file, not against someone determined: a start that is the same in dozens of files can still be narrowed down from the routes themselves.) A custom distance is typed in metres or feet - feet by default where your browser's locale measures in feet - and switching the unit keeps the number you typed. Strava's own map-visibility hiding only applies on strava.com, so your own exports otherwise show exactly where you start. Points elsewhere on the route that pass through a zone are hidden too, and the track is split there rather than drawn straight across the gap. GPX files lose those points; TCX files keep them with their time, heart rate, cadence and power, and lose only the position. Trimmed files end in `_trimmed`, carry a note in the file (`<metadata><desc>` in GPX, `<Notes>` in TCX), and don't count as exported. While it's on, a chip on the toolbar says so; it switches itself off when the page reloads. Original files (mostly binary FIT) can't be trimmed.
+- **⋯ → Save selected to a folder…** asks for a folder and writes each file straight into it as it arrives - no zip, no **Save part N** clicks, and nothing held in memory beyond the file being written, so it suits backups of any size. With **Sport folders** naming it creates real subfolders. A `strava_activities.csv` next to the files lists everything the folder holds: each run adds its files to it (a file written again replaces its row), so a **Retry** or next week's backup extends the list instead of replacing it. Running it again into the same folder replaces files that are the same size (the same export as before); a different file under a taken name gets a `-2`, `-3`, … suffix instead, so nothing is overwritten by something else. Chrome asks you to confirm the folder, and the access lasts for that page visit only. (It needs the browser's folder picker, which Chromium-based browsers have; where it's missing, the menu doesn't offer it.)
 - Click **Export list (CSV)** → `strava_activities_<date>.csv` with the selected activities' table columns. No activity files are fetched.
+- The status line is also announced to screen readers - results, errors and rate-limit waits, and each stage of a run once rather than every counter tick - and the icon-only buttons, row checkboxes and ✓ marks have accessible names.
 - While a download or merge runs, **Cancel** stops it without saving anything (beyond zip parts already saved, or files already written to a folder). If Strava rate-limits the requests (HTTP 429), the extension waits as long as Strava asks and retries - for a row's own download button too. If some activities still fail, the toolbar lists each one with the reason, and for zip and folder downloads offers **Retry N failed** to fetch only those. An export Strava doesn't have - it answers with a redirect to a web page - is listed as a failure rather than saved as a file.
 
 The **Names** dropdown (remembered between visits) picks how files are named:
@@ -107,7 +109,7 @@ https://chromewebstore.google.com/detail/strava-bulk-gpx-export/nabkcpkedegngoeb
 git clone https://github.com/mladimatija/strava-bulk-gpx.git
 cd strava-bulk-gpx
 npm install         # also installs git hooks via simple-git-hooks
-npm run build       # runs prebuild (icons + kofi + type-check) then vite build
+npm run build       # runs prebuild (icons + type-check) then vite build
 ```
 
 Then in Chrome:
@@ -131,6 +133,10 @@ After a `git pull`, run `npm run build` again and click the reload icon next to 
 
 Rows can only be checked while they're on screen, but the selection survives Strava's pagination: check rows on page 1, go to page 2, check more, and **Download selected** fetches all of them. It's saved locally too, so a reload doesn't clear it (for up to a day after the last change, and not after it's been fully downloaded as a zip); **Clear selection** does.
 
+### If the toolbar doesn't appear
+
+The extension finds Strava's activity list by its markup, so a redesign on Strava's side can leave it with nothing to attach to. When no activity table shows up within ten seconds of loading the page, it says so in the browser console (**⋮ → More tools → Developer tools → Console**, look for `[Strava Bulk GPX Export]`), and likewise when **Select all pages** can't find Strava's page buttons. If your activities are listed and the toolbar is missing, please [open an issue](https://github.com/mladimatija/strava-bulk-gpx/issues) with that console line.
+
 ## Development
 
 ```bash
@@ -141,7 +147,6 @@ npm run format      # prettier --write .  /  format:check for verification only
 npm run type-check  # tsc --noEmit; runs automatically as part of prebuild
 npm run build       # type-check + production build to dist/
 npm run icons       # regenerate icon PNGs from icons/icon.svg
-npm run kofi        # refetch Ko-fi button asset into src/kofi-asset.ts
 npm run package     # builds and zips dist/ into strava-bulk-gpx.zip for store upload
 ```
 
@@ -158,7 +163,6 @@ The project layout:
 ├── scripts/
 │   ├── clean.js            # wipes dist/ before each build
 │   ├── build-icons.js      # sharp-based SVG → PNG renderer
-│   ├── build-kofi.js       # fetches kofi6.png and emits src/kofi-asset.ts
 │   └── build-i18n.js       # emits src/i18n-messages.ts from _locales/en/messages.json
 └── src/
     ├── content.ts          # entry: wires the toolbar and rows, runs exports, observes Strava's table
@@ -182,7 +186,8 @@ The project layout:
     ├── i18n.ts             # typed t() over chrome.i18n, with English fallback
     ├── i18n-messages.ts    # generated English fallback strings (npm run i18n)
     ├── types.ts            # shared interfaces (ActivityRow, ProgressEvent, …)
-    ├── kofi-asset.ts       # generated base64 data URL for the Ko-fi button
+    ├── kofi.png            # Ko-fi's button artwork, inlined into the bundle as a data URL
+    ├── assets.d.ts         # type of the `?inline` image import
     └── styles.css          # toolbar + row styling, sbgx-* namespaced
 ```
 
@@ -200,7 +205,7 @@ btn.textContent = t('downloadSelected');
 setStatus(t('downloadingProgress', [String(completed), String(total)]), 'info', { spinner: true });
 ```
 
-`MessageKey` in `src/i18n.ts` is the compile-time check: a typo in a key is a TypeScript error, not a silent runtime empty-string. It comes from `src/i18n-messages.ts`, which `npm run i18n` generates from `_locales/en/messages.json` - run it after adding or changing an English message. A unit test fails when the generated file is out of date, when a locale is missing a message, or when a translation's `$PLACEHOLDER$`s differ from the English one's.
+`MessageKey` in `src/i18n.ts` is the compile-time check: a typo in a key is a TypeScript error, not a silent runtime empty-string. It comes from `src/i18n-messages.ts`, which `npm run i18n` generates from `_locales/en/messages.json` - run it after adding or changing an English message. Chrome's i18n has no plurals, so messages that count things have a `…One` twin (`savedActivities` / `savedActivitiesOne`) and `tn()` picks between them with `Intl.PluralRules` for the language named in the `pluralLocale` message - see `_locales/README.md`. A unit test fails when the generated file is out of date, when a locale is missing a message, or when a translation's `$PLACEHOLDER$`s differ from the English one's.
 
 See [`_locales/README.md`](_locales/README.md) for the list of shipped locales and how to add a new one.
 
@@ -218,7 +223,9 @@ npm run test:screenshots # regenerates docs/screenshots/*.png from the same fixt
 
 The E2E tests load the built extension into a real Chromium instance and intercept the `https://www.strava.com/athlete/training` URL to serve `tests/fixtures/strava-training.html` instead - so Chrome thinks the content script is running on Strava, but the page is our own fake table. Activity-page tests do the same for `/activities/<id>` with `tests/fixtures/strava-activity.html`, a copy of the real "…" menu's structure. Export responses are stubbed per test. No real Strava account needed.
 
-The unit tests cover the pure modules directly, and what the browser suite can't reach: date parsing across Strava's display formats (`src/dates.ts`), reading distances in any unit or language (`src/distance.ts`), merging and trimming (`src/merge.ts`, `src/trim.ts`), the CSV, the zip writer, folder writes against an in-memory folder, the message files, and how an export response is classified (`exportProblem`) - Playwright doesn't route the request that follows a redirect, so a redirect to Strava's login page can't be simulated end to end. Node 24 runs them as TypeScript directly; the modules that build XML get a DOM from jsdom (`tests/unit/helpers/dom.ts`).
+The unit tests cover the pure modules directly, and what the browser suite can't reach: date parsing across Strava's display formats (`src/dates.ts`), reading distances in any unit or language (`src/distance.ts`), merging and trimming (`src/merge.ts`, `src/trim.ts`), the CSV, the zip writer, folder writes against an in-memory folder, the message files, and how an export response is classified (`exportProblem`) - Playwright doesn't route the request that follows a redirect, so a redirect to Strava's login page can't be simulated end to end. Node 24 runs them as TypeScript directly; the modules that build XML get a DOM from jsdom (`tests/unit/helpers/dom.ts`), and the merge size limit is tested with a stubbed `fetch`.
+
+Hide start/end places its zones by a shift that is random per browser profile, so the browser tests that check which points are hidden first pin it (`pinTrimShift` writes `trimShift` to extension storage and reloads).
 
 The folder tests in the browser suite can't answer Chrome's folder picker, so they point the content script's `showDirectoryPicker` at the page's origin-private folder - a real directory handle - and read the files back from there.
 

@@ -2,7 +2,9 @@
 // (see content.ts), which wires up the behaviour.
 
 import { t } from './i18n.ts';
-import { KOFI_IMAGE } from './kofi-asset.ts';
+// Ko-fi's button artwork, inlined as a data URL at build time: Strava's CSP
+// blocks third-party images, and a data URL needs no web-accessible resource.
+import KOFI_IMAGE from './kofi.png?inline';
 import { radiusLabel, sizeLabel, SPLIT_SIZES_MB, TRIM_RADII } from './state.ts';
 import { unitName } from './units.ts';
 
@@ -55,7 +57,7 @@ export function toolbarHtml(): string {
       <button class="sbgx-btn sbgx-btn-secondary" data-role="merge" disabled>${escapeHtml(t('mergeSelected'))}</button>
       <button class="sbgx-btn" data-role="csv" disabled>${escapeHtml(t('exportCsv'))}</button>
       <details class="sbgx-more" data-role="more">
-        <summary class="sbgx-btn" title="${escapeHtml(t('moreOptions'))}">⋯</summary>
+        <summary class="sbgx-btn" title="${escapeHtml(t('moreOptions'))}" aria-label="${escapeHtml(t('moreOptions'))}">⋯</summary>
         <div class="sbgx-menu">
           <label class="sbgx-menu-field">
             <span class="sbgx-menu-heading">${escapeHtml(t('mergeModeLabel'))}</span>
@@ -100,12 +102,13 @@ export function toolbarHtml(): string {
       <button class="sbgx-btn sbgx-btn-link" data-role="clear" hidden>${escapeHtml(t('clearSelection'))}</button>
       <span class="sbgx-tool sbgx-trim-chip" data-role="trim-chip" hidden>
         <span data-role="trim-chip-text"></span>
-        <button class="sbgx-trim-off" data-role="trim-off" title="${escapeHtml(t('trimTurnOff'))}">✕</button>
+        <button class="sbgx-trim-off" data-role="trim-off" title="${escapeHtml(t('trimTurnOff'))}" aria-label="${escapeHtml(t('trimTurnOff'))}">✕</button>
       </span>
       <span class="sbgx-tool sbgx-status" data-role="status">
-        <span class="sbgx-spinner" data-role="spinner" hidden></span>
+        <span class="sbgx-spinner" data-role="spinner" aria-hidden="true" hidden></span>
         <span class="sbgx-status-text" data-role="status-text"></span>
       </span>
+      <span class="sbgx-sr-only" role="status" data-role="announce"></span>
       <span class="sbgx-spacer"></span>
       <a class="sbgx-kofi" href="${KOFI_URL}" target="_blank" rel="noopener" title="${koFiLabel}">
         <img src="${KOFI_IMAGE}" alt="${koFiLabel}" />

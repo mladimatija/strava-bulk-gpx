@@ -637,7 +637,7 @@ test.describe('cancel, retry and rate limits', () => {
 		// One activity left → a plain single-file download.
 		const { name } = await downloadFrom(extensionPage, () => retry.click());
 		expect(name).toBe('strava_9000000002.gpx');
-		await expect(status).toHaveText('Saved 1 activities.');
+		await expect(status).toHaveText('Saved 1 activity.');
 		await expect(failures).toBeHidden();
 	});
 
@@ -953,12 +953,25 @@ function lineGpx(id: string, offsets: number[]): string {
 <gpx version="1.1" creator="Strava" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>2026-05-09T07:00:00Z</time></metadata><trk><name>activity-${id}</name><trkseg>${points}</trkseg></trk></gpx>`;
 }
 
-// Out 4 points, back past the start, then away to the end. With 200 m,
-// offsets ≤ 0.0025 from either end are hidden - including the mid-route
-// pass near the start, which cuts the track in two.
+// Out 4 points, back past the start, then away to the end. With 200 m the
+// zones are 300 m wide, so (centred on the ends, see pinTrimShift) offsets
+// ≤ 0.0038 from either end are hidden - including the mid-route pass near
+// the start, which cuts the track in two.
 const OUT_AND_BACK = [
 	0, 0.001, 0.002, 0.003, 0.004, 0.003, 0.002, 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01,
 ];
+
+/**
+ * Fix where Hide start/end puts its zones (see TrimShift in trim.ts), which
+ * is otherwise random per browser profile, so a test knows which points go.
+ * [0, 0] centres the zones on the track's ends; they are one and a half
+ * times the chosen radius wide.
+ */
+async function pinTrimShift(page: Page, shift: [number, number] = [0, 0]): Promise<void> {
+	await evaluateInContentScript(page, `chrome.storage.local.set({ trimShift: ${JSON.stringify(shift)} })`);
+	await page.reload();
+	await page.waitForSelector('.sbgx-toolbar');
+}
 
 /** Pick a Hide start/end radius ('0' = off) in the "⋯" menu. */
 async function setTrim(page: Page, radius: '0' | '200' | '500' | '1000'): Promise<void> {
@@ -975,6 +988,7 @@ test.describe('hide start/end', () => {
 			const id = idFromUrl(route.request().url());
 			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		await setTrim(extensionPage, '200');
 		const chip = extensionPage.locator('[data-role="trim-chip"]');
 		await expect(chip).toHaveText(/Hiding 200 m at start and end/);
@@ -986,7 +1000,7 @@ test.describe('hide start/end', () => {
 		const gpx = bytes.toString('utf8');
 		await expectWellFormed(extensionPage, gpx);
 		const kept = [...gpx.matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.004', '0.004', '0.005', '0.006']);
 		expect(gpx.match(/<trkseg[\s>]/g)).toHaveLength(2);
 		expect(gpx).toContain(
 			"<metadata><desc>Start and end hidden (200 m) by Strava Bulk GPX Export - not Strava's original export.</desc><time>",
@@ -1062,7 +1076,7 @@ test.describe('selecting across pages', () => {
 		const status = extensionPage.locator('[data-role="status-text"]');
 		// The fixture's 3 GPS rows, both middle rows, and the last page's
 		// GPS row - not its indoor one (GPX mode).
-		await expect(status).toHaveText('Added 6 activities from 3 pages.');
+		await expect(status).toHaveText('Added 6 activities (pages checked: 3).');
 		await expect(extensionPage.locator('[data-role="count"]')).toHaveText('6 selected (5 not on this page)');
 		await expect(extensionPage.locator('.pagination .pages')).toHaveText('41-60 of 60');
 		await expect(extensionPage.locator('tr[data-sbgx-id="9000000008"] .sbgx-row-cb')).toBeChecked();
@@ -1084,7 +1098,7 @@ test.describe('selecting across pages', () => {
 		await installFakePager(extensionPage, ['', fakeRowsHtml(middle), fakeRowsHtml(last)], 0);
 		await extensionPage.locator('[data-role="select-new-pages"]').click();
 		const status = extensionPage.locator('[data-role="status-text"]');
-		await expect(status).toHaveText('Added 4 activities from 3 pages.');
+		await expect(status).toHaveText('Added 4 activities (pages checked: 3).');
 
 		// A slow page: cancel while waiting for it.
 		await extensionPage.locator('[data-role="clear"]').click();
@@ -1268,6 +1282,7 @@ test.describe('hide start/end in TCX', () => {
 		await extensionPage.route('**/activities/*/export_tcx', async (route) => {
 			await route.fulfill({ status: 200, contentType: 'application/xml', body: lineTcx(OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		await extensionPage.locator('select[data-role="format"]').selectOption('tcx');
 		await setTrim(extensionPage, '200');
 		const { name, bytes } = await downloadFrom(extensionPage, () =>
@@ -1281,7 +1296,7 @@ test.describe('hide start/end in TCX', () => {
 		expect(tcx.match(/<Trackpoint>/g)).toHaveLength(OUT_AND_BACK.length);
 		expect(tcx.match(/<HeartRateBpm>/g)).toHaveLength(OUT_AND_BACK.length);
 		const kept = [...tcx.matchAll(/<LongitudeDegrees>([^<]+)</g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.004', '0.004', '0.005', '0.006']);
 		// Hidden, visible, hidden, visible, hidden: five tracks in the lap.
 		expect(tcx.match(/<Track>/g)).toHaveLength(5);
 		expect(tcx).toContain(
@@ -1352,7 +1367,9 @@ test.describe('saved selection', () => {
 test.describe('selecting across pages, edge cases', () => {
 	test('without a pager, it selects the one page there is', async ({ extensionPage }) => {
 		await extensionPage.locator('[data-role="select-pages"]').click();
-		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Added 3 activities from 1 pages.');
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
+			'Added 3 activities (pages checked: 1).',
+		);
 		await expect(extensionPage.locator('[data-role="select-pages"]')).toBeEnabled();
 	});
 
@@ -1406,7 +1423,7 @@ test.describe('split zips, edge cases', () => {
 		await expect.poll(() => downloads.length).toBe(1);
 		await extensionPage.locator('[data-role="cancel"]').click();
 		const status = extensionPage.locator('[data-role="status-text"]');
-		await expect(status).toHaveText('Cancelled - 1 zip parts were already saved.');
+		await expect(status).toHaveText('Cancelled - 1 zip part was already saved.');
 		expect(downloads).toEqual([expect.stringMatching(/_part1\.zip$/)]);
 		// Part 1's activity counts as exported; the others don't.
 		await expect(extensionPage.locator('.sbgx-done').nth(0)).toBeVisible();
@@ -1496,12 +1513,42 @@ test.describe('hide start/end in TCX, zips and merges', () => {
 	});
 });
 
+test.describe('hide start/end, shifted zones', () => {
+	test('the zones sit off the track’s ends by a shift drawn once per profile and kept', async ({ extensionPage }) => {
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			const id = idFromUrl(route.request().url());
+			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
+		});
+		const storedShift = (): Promise<unknown> =>
+			evaluateInContentScript(extensionPage, `chrome.storage.local.get('trimShift').then((s) => s.trimShift)`);
+		// A fresh profile has drawn one: two numbers, at most half a radius long.
+		const first = (await storedShift()) as [number, number];
+		expect(first).toHaveLength(2);
+		expect(Math.hypot(...first)).toBeLessThanOrEqual(0.5);
+		await extensionPage.reload();
+		await extensionPage.waitForSelector('.sbgx-toolbar');
+		expect(await storedShift()).toEqual(first);
+
+		// Half a radius east: with 200 m the zones reach from 200 m west to
+		// 400 m east of each end (0.001° is 79 m), so the track is cut later
+		// at the start and earlier before the end than with centred zones.
+		await pinTrimShift(extensionPage, [0.5, 0]);
+		await setTrim(extensionPage, '200');
+		const { bytes } = await downloadFrom(extensionPage, () => extensionPage.locator('.sbgx-btn-row').first().click());
+		const kept = [...bytes.toString('utf8').matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
+		expect(kept).toEqual(['0.006', '0.007']);
+		// The note names the distance chosen, not the zone.
+		expect(bytes.toString('utf8')).toContain('Start and end hidden (200 m)');
+	});
+});
+
 test.describe('hide start/end, custom distance', () => {
 	test('takes a distance in the locale’s unit; switching the unit keeps the number', async ({ extensionPage }) => {
 		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
 			const id = idFromUrl(route.request().url());
 			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: lineGpx(id, OUT_AND_BACK) });
 		});
+		await pinTrimShift(extensionPage);
 		const chip = extensionPage.locator('[data-role="trim-chip"]');
 		const value = extensionPage.locator('[data-role="trim-value"]');
 		const unit = extensionPage.locator('select[data-role="trim-unit"]');
@@ -1520,7 +1567,8 @@ test.describe('hide start/end, custom distance', () => {
 		await expect(value).toHaveValue('700');
 		await expect(chip).toHaveText(/Hiding 700 m at start and end/);
 
-		// 700 ft is 213 m: the same points go as with 200 m.
+		// 700 ft is 213 m, so the zones are 320 m wide: one more point goes at
+		// each end than with 200 m.
 		await unit.selectOption('ft');
 		await extensionPage.locator('[data-role="more"] > summary').click();
 		const { name, bytes } = await downloadFrom(extensionPage, () =>
@@ -1530,7 +1578,7 @@ test.describe('hide start/end, custom distance', () => {
 		const gpx = bytes.toString('utf8');
 		await expectWellFormed(extensionPage, gpx);
 		const kept = [...gpx.matchAll(/lon="([^"]+)"/g)].map((m) => (Number(m[1]) - 13).toFixed(3));
-		expect(kept).toEqual(['0.003', '0.004', '0.003', '0.003', '0.004', '0.005', '0.006', '0.007']);
+		expect(kept).toEqual(['0.005']);
 		expect(gpx).toContain('Start and end hidden (213 m)');
 
 		// Clearing the number turns hiding off; ✕ goes back to Off.
@@ -1598,7 +1646,9 @@ test.describe('saved selection, after exports and page walks', () => {
 		const pages = [1, 2].map((p) => fakeRowsHtml([{ id: `900000010${p}`, sport: 'Run', title: `Page ${p}` }]));
 		await installFakePager(extensionPage, ['', ...pages], 0, { delayMs: 400 });
 		await extensionPage.locator('[data-role="select-pages"]').click();
-		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Added 5 activities from 3 pages.');
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
+			'Added 5 activities (pages checked: 3).',
+		);
 		await extensionPage.waitForTimeout(600);
 		expect(await evaluateInContentScript(extensionPage, 'globalThis.selectionWrites')).toBe(1);
 	});
@@ -1819,6 +1869,191 @@ test.describe('single downloads, rate limits', () => {
 	});
 });
 
+test.describe("when Strava's page isn't what the extension expects", () => {
+	test('a page without an activity table gets a console note pointing at the issue tracker', async ({
+		extensionPage,
+	}) => {
+		const warnings: string[] = [];
+		extensionPage.on('console', (message) => {
+			if (message.type() === 'warning') warnings.push(message.text());
+		});
+		await extensionPage.route('**/athlete/training*', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'text/html',
+				body: '<html><body><h1>My Activities</h1></body></html>',
+			}),
+		);
+		await extensionPage.reload();
+		await expect
+			.poll(() => warnings.find((text) => text.includes('[Strava Bulk GPX Export]')), { timeout: 15_000 })
+			.toContain('No activity table found on this page');
+		expect(warnings.join()).toContain('https://github.com/mladimatija/strava-bulk-gpx/issues');
+		await expect(extensionPage.locator('.sbgx-toolbar')).toHaveCount(0);
+	});
+
+	test('a normal page stays quiet', async ({ extensionPage }) => {
+		const warnings: string[] = [];
+		extensionPage.on('console', (message) => {
+			if (message.type() === 'warning') warnings.push(message.text());
+		});
+		await extensionPage.reload();
+		await extensionPage.waitForSelector('.sbgx-toolbar');
+		await extensionPage.waitForTimeout(11_000);
+		expect(warnings.filter((text) => text.includes('[Strava Bulk GPX Export]'))).toEqual([]);
+	});
+});
+
+test.describe('screen readers', () => {
+	test('results are announced through a live region, progress once rather than per file', async ({ extensionPage }) => {
+		await stubGpxExports(extensionPage);
+		const announcer = extensionPage.locator('[data-role="announce"]');
+		await expect(announcer).toHaveAttribute('role', 'status');
+		// Present for assistive technology, but not on screen.
+		const box = await announcer.boundingBox();
+		expect(box!.width).toBeLessThanOrEqual(1);
+
+		// Record everything the live region says during a three-file download.
+		await extensionPage.evaluate(() => {
+			const said: string[] = [];
+			(window as unknown as { said: string[] }).said = said;
+			const region = document.querySelector('[data-role="announce"]')!;
+			new MutationObserver(() => said.push(region.textContent ?? '')).observe(region, {
+				childList: true,
+				characterData: true,
+				subtree: true,
+			});
+		});
+		await extensionPage.locator('.sbgx-select-all-cb').check();
+		await downloadFrom(extensionPage, () => extensionPage.locator('[data-role="bulk"]').click());
+		await expect(announcer).toHaveText('Saved 3 activities.');
+		const said = await extensionPage.evaluate(() => (window as unknown as { said: string[] }).said);
+		expect(said.filter((text) => text.startsWith('Downloading'))).toHaveLength(1);
+		expect(said.at(-1)).toBe('Saved 3 activities.');
+
+		// Errors too: a failed row download used to be an alert().
+		await extensionPage.unroute('**/activities/*/export_gpx');
+		await extensionPage.route('**/activities/*/export_gpx', (route) => route.fulfill({ status: 500, body: '' }));
+		await extensionPage.locator('.sbgx-btn-row').first().click();
+		await expect(announcer).toHaveText("Couldn't download 9000000001: HTTP 500");
+	});
+
+	test('icon-only controls and row checkboxes have names', async ({ extensionPage }) => {
+		await expect(extensionPage.locator('[data-role="more"] > summary')).toHaveAttribute('aria-label', 'More options');
+		await expect(extensionPage.locator('.sbgx-row-cb').first()).toHaveAttribute(
+			'aria-label',
+			'Traversa v19 feat. Ex Acini Novi Šćapi',
+		);
+		await expect(extensionPage.locator('[data-role="spinner"]')).toHaveAttribute('aria-hidden', 'true');
+		// The ✓ of an exported activity reads as its tooltip.
+		await stubGpxExports(extensionPage);
+		await downloadFrom(extensionPage, () => extensionPage.locator('.sbgx-btn-row').first().click());
+		const done = extensionPage.locator('.sbgx-done').first();
+		await expect(done).toBeVisible();
+		await expect(done).toHaveAttribute('aria-label', /^Exported as GPX on /);
+		await setTrim(extensionPage, '200');
+		await expect(extensionPage.locator('[data-role="trim-off"]')).toHaveAttribute('aria-label', /.+/);
+	});
+});
+
+test.describe('⋯ menu', () => {
+	test('closes on a click outside it, also after Strava has had the toolbar rebuilt', async ({ extensionPage }) => {
+		const more = extensionPage.locator('[data-role="more"]');
+		const outside = extensionPage.locator('table thead');
+		await more.locator('> summary').click();
+		await expect(more).toHaveAttribute('open', '');
+		// A click inside keeps it open.
+		await extensionPage.locator('select[data-role="merge-mode"]').selectOption('single');
+		await expect(more).toHaveAttribute('open', '');
+		await outside.click();
+		await expect(more).not.toHaveAttribute('open', '');
+
+		// Strava re-renders: the toolbar goes, and the extension puts a new one in.
+		await extensionPage.evaluate(() => {
+			document.querySelector('.sbgx-toolbar')!.remove();
+			document.body.appendChild(document.createElement('i'));
+		});
+		await expect(extensionPage.locator('.sbgx-toolbar')).toHaveCount(1);
+		await expect(extensionPage.locator('select[data-role="merge-mode"]')).toHaveValue('single');
+		await more.locator('> summary').click();
+		await expect(more).toHaveAttribute('open', '');
+		await outside.click();
+		await expect(more).not.toHaveAttribute('open', '');
+	});
+});
+
+test.describe('row button label', () => {
+	test('a row download that outlasts a format change comes back with the new format', async ({ extensionPage }) => {
+		let release: () => void = () => undefined;
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			await held;
+			await route.fulfill({ status: 200, contentType: 'application/gpx+xml', body: gpxBody('9000000001') });
+		});
+		const button = extensionPage.locator('.sbgx-btn-row').first();
+		const { name } = await downloadFrom(extensionPage, async () => {
+			await button.click();
+			await expect(button).toHaveText('…');
+			await extensionPage.locator('select[data-role="format"]').selectOption('tcx');
+			// The busy button keeps its spinner; the others re-label at once.
+			await expect(button).toHaveText('…');
+			await expect(extensionPage.locator('.sbgx-btn-row').nth(1)).toHaveText('TCX');
+			release();
+		});
+		// The file is the GPX that was asked for; the button names what a click fetches now.
+		expect(name).toBe('strava_9000000001.gpx');
+		await expect(button).toHaveText('TCX');
+		await expect(button).toBeEnabled();
+		await expect(button).toHaveAttribute('title', /TCX/);
+	});
+});
+
+test.describe('cancelling a one-activity download', () => {
+	test('Cancel stops a lone download while it waits out a rate limit', async ({ extensionPage }) => {
+		let hits = 0;
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			hits++;
+			await route.fulfill({ status: 429, headers: { 'Retry-After': '30' }, body: '' });
+		});
+		let downloads = 0;
+		extensionPage.on('download', () => downloads++);
+		await extensionPage.locator('.sbgx-row-cb').first().check();
+		await extensionPage.locator('[data-role="bulk"]').click();
+		const status = extensionPage.locator('[data-role="status-text"]');
+		await expect(status).toContainText('Strava is limiting requests');
+
+		await extensionPage.locator('[data-role="cancel"]').click();
+		await expect(status).toHaveText('Cancelled - nothing was saved.');
+		// The toolbar is usable again at once, not after the 30 s wait.
+		await expect(extensionPage.locator('[data-role="bulk"]')).toBeEnabled();
+		await expect(extensionPage.locator('[data-role="cancel"]')).toBeHidden();
+		expect(hits).toBe(1);
+		expect(downloads).toBe(0);
+		await expect(extensionPage.locator('.sbgx-done:visible')).toHaveCount(0);
+	});
+
+	test('Cancel stops a lone download whose response is still on its way', async ({ extensionPage }) => {
+		let release: () => void = () => undefined;
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
+			await held;
+			await route
+				.fulfill({ status: 200, contentType: 'application/gpx+xml', body: gpxBody('9000000001') })
+				.catch(() => undefined);
+		});
+		let downloads = 0;
+		extensionPage.on('download', () => downloads++);
+		await extensionPage.locator('.sbgx-row-cb').first().check();
+		await extensionPage.locator('[data-role="bulk"]').click();
+		await expect(extensionPage.locator('[data-role="cancel"]')).toBeVisible();
+		await extensionPage.locator('[data-role="cancel"]').click();
+		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText('Cancelled - nothing was saved.');
+		release();
+		await extensionPage.waitForTimeout(300);
+		expect(downloads).toBe(0);
+	});
+});
+
 test.describe('GeoJSON merge', () => {
 	test('merges the selection into one GeoJSON, a feature per activity in time order', async ({ extensionPage }) => {
 		const starts: Record<string, string> = {
@@ -1926,7 +2161,7 @@ test.describe('saving to a folder', () => {
 
 		const files = await privateFolderFiles(extensionPage);
 		const csvName = Object.keys(files).find((name) => name.endsWith('.csv'))!;
-		expect(csvName).toMatch(/^strava_activities_\d{4}-\d{2}-\d{2}\.csv$/);
+		expect(csvName).toBe('strava_activities.csv');
 		expect(Object.keys(files).sort()).toEqual(
 			[
 				'Run/9000000003_Morning Run.gpx',
@@ -1962,7 +2197,7 @@ test.describe('saving to a folder', () => {
 				.sort();
 
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001.gpx']);
 
 		// The same activity again: same name, same size - replaced.
@@ -1971,7 +2206,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('.sbgx-row-cb').first().check();
 		await expect(status).toHaveText('');
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001.gpx']);
 
 		// A file of another size under that name is not overwritten.
@@ -1980,7 +2215,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('.sbgx-row-cb').first().check();
 		await expect(status).toHaveText('');
 		await saveToFolder(extensionPage);
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxFiles()).toEqual(['strava_9000000001-2.gpx', 'strava_9000000001.gpx']);
 	});
 
@@ -2007,9 +2242,16 @@ test.describe('saving to a folder', () => {
 		let downloads = 0;
 		extensionPage.on('download', () => downloads++);
 		await extensionPage.locator('[data-role="retry"]').click();
-		await expect(status).toHaveText('Saved 1 activities to the folder.');
+		await expect(status).toHaveText('Saved 1 activity to the folder.');
 		expect(await gpxCount()).toBe(3);
 		expect(downloads).toBe(0);
+		// The folder's list covers both runs, not just the retried file.
+		const listed = csvLines((await privateFolderFiles(extensionPage))['strava_activities.csv']!);
+		expect(listed.slice(1).map((line) => line.split(',')[2])).toEqual([
+			'strava_9000000001.gpx',
+			'strava_9000000003.gpx',
+			'strava_9000000002.gpx',
+		]);
 	});
 
 	test('Cancel keeps the files already written and says how many', async ({ extensionPage }) => {
@@ -2031,7 +2273,7 @@ test.describe('saving to a folder', () => {
 		await extensionPage.locator('[data-role="cancel"]').click();
 		release();
 		await expect(extensionPage.locator('[data-role="status-text"]')).toHaveText(
-			'Cancelled - 1 files were already saved to the folder.',
+			'Cancelled - 1 file was already saved to the folder.',
 		);
 		// What's in the folder counts as exported; the rest doesn't.
 		await expect(extensionPage.locator('.sbgx-done:visible')).toHaveCount(1);

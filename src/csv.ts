@@ -45,7 +45,12 @@ export function activitiesCsv(activities: ActivityRow[], files?: Map<string, str
 			...labels.map((label) => values.get(label) ?? ''),
 		]);
 	}
-	return '\uFEFF' + lines.map((cells) => cells.map(csvCell).join(',')).join('\r\n') + '\r\n';
+	return toCsv(lines);
+}
+
+/** Rows of cells as CSV text: a UTF-8 BOM, RFC 4180 quoting, CRLF line endings. */
+function toCsv(rows: string[][]): string {
+	return '\uFEFF' + rows.map((cells) => cells.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 /**
@@ -84,6 +89,48 @@ export function parseCsv(text: string): string[][] {
 		rows.push(row);
 	}
 	return rows;
+}
+
+/** Where the File column sits in a summary built with `files`: after the id and the URL. */
+const FILE_COLUMN = 2;
+
+/**
+ * Add a run's summary (`added`, from {@link activitiesCsv} with `files`) to
+ * the one already in a backup folder (`existing`), so the folder keeps one
+ * list of everything in it instead of the last run's rows only.
+ *
+ * Rows are matched by their File cell - one file, one row: a file written
+ * again replaces its row in place, new files are appended. Columns are
+ * matched by header, so a table that gained a column, or a run in another
+ * language, widens the list instead of misaligning it.
+ *
+ * An `existing` that isn't one of our summaries (no header, or fewer columns
+ * than ours always has) is replaced by `added`.
+ */
+export function mergeCsv(existing: string, added: string): string {
+	const [oldHeader, ...oldRows] = parseCsv(existing);
+	const [newHeader, ...newRows] = parseCsv(added);
+	if (!newHeader) return existing;
+	if (!oldHeader || oldHeader.length <= FILE_COLUMN) return added;
+
+	// The first columns are fixed (id, URL, File, date); the rest are the
+	// table's, matched by label. Cells are re-quoted on the way out, and the
+	// `'` that defuses a formula survives the round trip.
+	const fixed = FILE_COLUMN + 2;
+	const labels = [...oldHeader.slice(fixed)];
+	for (const label of newHeader.slice(fixed)) if (!labels.includes(label)) labels.push(label);
+	const realign = (header: string[], row: string[]): string[] => [
+		...Array.from({ length: fixed }, (_, i) => row[i] ?? ''),
+		...labels.map((label) => {
+			const at = header.indexOf(label, fixed);
+			return at === -1 ? '' : (row[at] ?? '');
+		}),
+	];
+
+	const byFile = new Map<string, string[]>();
+	for (const row of oldRows) byFile.set(row[FILE_COLUMN] ?? '', realign(oldHeader, row));
+	for (const row of newRows) byFile.set(row[FILE_COLUMN] ?? '', realign(newHeader, row));
+	return toCsv([[...newHeader.slice(0, fixed), ...labels], ...byFile.values()]);
 }
 
 /**

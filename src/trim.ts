@@ -26,6 +26,86 @@ function distanceM(a: LatLon, b: LatLon): number {
 	return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/**
+ * Where the hidden zones sit relative to the track's ends: east and north,
+ * as fractions of the radius, at most {@link MAX_SHIFT} long.
+ *
+ * Hiding everything within a radius of the exact start draws a circle around
+ * it: the visible track stops at that distance, and two or three trimmed
+ * files leaving in different directions are enough to find the centre - the
+ * weakness Strava's own privacy zones had. So the zone is moved off the
+ * start by this much and widened (see {@link zoneRadius}) so that it still
+ * covers the full radius around the start. Someone who reconstructs the zone
+ * from the files now finds its centre, and learns only that the start is
+ * somewhere within half a radius of it.
+ *
+ * The shift is the same for every file (it's stored per install, see
+ * state.ts): a new random one per file would average out over many files.
+ */
+export type TrimShift = readonly [east: number, north: number];
+
+/** The longest a {@link TrimShift} may be, as a fraction of the radius. */
+export const MAX_SHIFT = 0.5;
+
+/**
+ * Radius of a shifted zone: the chosen radius plus the longest possible
+ * shift, whatever the actual shift is - a radius that varied with the shift
+ * would give its length away.
+ */
+function zoneRadius(radiusM: number, shift: TrimShift | undefined): number {
+	return shift ? radiusM * (1 + MAX_SHIFT) : radiusM;
+}
+
+/** Narrow an untrusted stored value to a trim shift; null when it isn't one. */
+export function parseTrimShift(value: unknown): TrimShift | null {
+	if (!Array.isArray(value) || value.length !== 2) return null;
+	const [east, north] = value as unknown[];
+	if (typeof east !== 'number' || typeof north !== 'number') return null;
+	// A sliver over the limit is float rounding, not a bad value.
+	return Number.isFinite(east) && Number.isFinite(north) && Math.hypot(east, north) <= MAX_SHIFT + 1e-9
+		? [east, north]
+		: null;
+}
+
+/** A trim shift picked uniformly from the disc of radius {@link MAX_SHIFT}. */
+export function randomTrimShift(): TrimShift {
+	const [a, b] = crypto.getRandomValues(new Uint32Array(2));
+	// The square root keeps the pick uniform over the disc's area.
+	const length = MAX_SHIFT * Math.sqrt(a! / 2 ** 32);
+	const angle = 2 * Math.PI * (b! / 2 ** 32);
+	return [length * Math.cos(angle), length * Math.sin(angle)];
+}
+
+const METRES_PER_DEGREE = 111_320;
+
+/** `point` moved by `shift` × `radiusM`. */
+function shifted(point: LatLon, radiusM: number, shift: TrimShift | undefined): LatLon {
+	if (!shift) return point;
+	const [east, north] = shift;
+	// Near the poles a metre is many degrees of longitude; cap the divisor.
+	const lonScale = Math.max(0.01, Math.cos((point.lat * Math.PI) / 180));
+	return {
+		lat: point.lat + (north * radiusM) / METRES_PER_DEGREE,
+		lon: point.lon + (east * radiusM) / (METRES_PER_DEGREE * lonScale),
+	};
+}
+
+/**
+ * Whether a point is hidden: within the zone around the track's first point
+ * or the one around its last. Without a `shift` the zones are centred on
+ * those points and `radiusM` wide; with one, see {@link TrimShift}.
+ */
+function hiddenTest(
+	first: LatLon,
+	last: LatLon,
+	radiusM: number,
+	shift: TrimShift | undefined,
+): (p: LatLon) => boolean {
+	const centres = [shifted(first, radiusM, shift), shifted(last, radiusM, shift)];
+	const radius = zoneRadius(radiusM, shift);
+	return (p) => centres.some((centre) => distanceM(p, centre) <= radius);
+}
+
 /** A GPX point's coordinates, or null if it has none. */
 function pointOf(el: Element): LatLon | null {
 	const lat = parseFloat(el.getAttribute('lat') ?? '');
@@ -68,7 +148,8 @@ export function markTrimmed(doc: Document, radiusM: number): void {
 
 /**
  * Remove every point within `radiusM` of the track's first or last point -
- * track points, waypoints and route points. It's a straight-line radius
+ * track points, waypoints and route points - and, with a `shift`, the rest of
+ * the zone that covers them (see {@link TrimShift}). It's a straight-line radius
  * rather than a distance along the track, so a mid-route pass close to home
  * is hidden too. Where hidden points cut a segment, what's left becomes
  * separate segments; otherwise maps would draw a straight line across the
@@ -77,16 +158,17 @@ export function markTrimmed(doc: Document, radiusM: number): void {
  * Throws (with a message fit for the failure list) when no track point
  * would remain.
  */
-export function trimGpx(xml: string, radiusM: number): string {
+export function trimGpx(xml: string, radiusM: number, shift?: TrimShift): string {
 	const doc = new DOMParser().parseFromString(xml, 'application/xml');
 	if (doc.getElementsByTagName('parsererror').length > 0) throw new Error(t('invalidFile', 'GPX'));
 	const trackPoints = Array.from(doc.getElementsByTagName('trkpt'));
 	const first = trackPoints[0] && pointOf(trackPoints[0]);
 	const last = trackPoints.at(-1) && pointOf(trackPoints.at(-1)!);
 	if (!first || !last) throw new Error(t('trimAllHidden'));
+	const inZone = hiddenTest(first, last, radiusM, shift);
 	const hidden = (el: Element): boolean => {
 		const p = pointOf(el);
-		return p !== null && (distanceM(p, first) <= radiusM || distanceM(p, last) <= radiusM);
+		return p !== null && inZone(p);
 	};
 
 	for (const seg of Array.from(doc.getElementsByTagName('trkseg'))) {
@@ -158,7 +240,8 @@ function markTcxTrimmed(doc: Document, radiusM: number): void {
 
 /**
  * The TCX counterpart of {@link trimGpx}: every trackpoint within `radiusM`
- * of the first or last located trackpoint loses its `<Position>`. Its time,
+ * of the first or last located trackpoint (or in the shifted zone covering
+ * them) loses its `<Position>`. Its time,
  * distance, heart rate, cadence and power stay - a TCX is mostly wanted for
  * that sensor data. Each `<Track>` is split where hidden and visible points
  * meet, so maps don't draw a line across the hidden area. Trackpoints that
@@ -167,7 +250,7 @@ function markTcxTrimmed(doc: Document, radiusM: number): void {
  * Throws (with a message fit for the failure list) when no located
  * trackpoint would remain.
  */
-export function trimTcx(xml: string, radiusM: number): string {
+export function trimTcx(xml: string, radiusM: number, shift?: TrimShift): string {
 	const doc = new DOMParser().parseFromString(xml, 'application/xml');
 	if (doc.getElementsByTagName('parsererror').length > 0) throw new Error(t('invalidFile', 'TCX'));
 	const located = Array.from(doc.getElementsByTagNameNS(TCX_NS, 'Trackpoint'))
@@ -176,6 +259,7 @@ export function trimTcx(xml: string, radiusM: number): string {
 	const first = located[0];
 	const last = located.at(-1);
 	if (!first || !last) throw new Error(t('trimAllHidden'));
+	const inZone = hiddenTest(first, last, radiusM, shift);
 
 	let visibleLeft = 0;
 	for (const track of Array.from(doc.getElementsByTagNameNS(TCX_NS, 'Track'))) {
@@ -184,7 +268,7 @@ export function trimTcx(xml: string, radiusM: number): string {
 		const runs: { hidden: boolean; points: Element[] }[] = [];
 		for (const tp of childrenNamed(track, 'Trackpoint')) {
 			const p = tcxPointOf(tp);
-			const hidden = p !== null && (distanceM(p, first) <= radiusM || distanceM(p, last) <= radiusM);
+			const hidden = p !== null && inZone(p);
 			if (hidden) for (const position of childrenNamed(tp, 'Position')) position.remove();
 			else if (p) visibleLeft++;
 			const run = runs.at(-1);

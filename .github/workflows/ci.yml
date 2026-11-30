@@ -11,9 +11,16 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  lint:
-    name: Lint
+  # Lint, formatting, types and unit tests share one checkout and one
+  # `npm ci`: each takes seconds, and installing dependencies once per check
+  # cost more than the checks themselves. Every step runs even if an earlier
+  # one fails, so one push shows all of what's wrong.
+  check:
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,73 +29,24 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
-
-  format:
-    name: Format
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run format:check
-
-  type-check:
-    name: Type-check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # The `pretype-check` script in package.json runs build-kofi.js, which
-      # writes src/kofi-asset.ts — content.ts needs that file to compile.
-      # The hook also fires when the release workflow's `npm run check`
-      # invokes type-check, so the kofi fetch is wired in one place only.
-      - run: npm run type-check
-
-  unit:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # Pure modules (dates.ts, exportProblem) run directly under Node 24,
-      # which strips TypeScript types itself - no build step.
-      - run: npm run test:unit
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: [lint, format, type-check, unit]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Upload dist artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: extension-dist
-          path: dist
-          if-no-files-found: error
+      - name: Lint
+        run: npm run lint
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+      - name: Type-check
+        if: ${{ !cancelled() }}
+        run: npm run type-check
+      - name: Unit tests
+        # Pure modules run directly under Node 24, which strips TypeScript
+        # types itself - no build step.
+        if: ${{ !cancelled() }}
+        run: npm run test:unit
 
   e2e:
-    name: E2E (Playwright)
+    name: Build and E2E (Playwright)
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [check]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -97,11 +55,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:install
-      - run: npm run build
-      # The fixture runs Chromium's new headless mode, which loads
-      # extensions without a display - no xvfb needed.
-      - name: Run E2E tests
+      # `npm test` builds first (pretest). The fixture runs Chromium's new
+      # headless mode, which loads extensions without a display - no xvfb.
+      - name: Build and run E2E tests
         run: npm test
+      - name: Upload dist artifact
+        # The build the tests ran against, for loading unpacked from a PR.
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension-dist
+          path: dist
+          if-no-files-found: error
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
