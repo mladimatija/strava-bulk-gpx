@@ -4,6 +4,8 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-30
+
 ### Changed
 
 - **The build no longer downloads anything.** The Ko-fi button image was fetched from Ko-fi's CDN on every build and silently replaced by a placeholder when that failed, so a release could differ from its source. The image (the same bytes 1.5.0 shipped) is now committed as `src/kofi.png` and inlined by Vite; `scripts/build-kofi.js` and `npm run kofi` are gone.
