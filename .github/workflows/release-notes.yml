@@ -1,0 +1,52 @@
+name: Release notes
+
+# Writes each release's CHANGELOG.md section into its description on GitHub.
+# release.yml does this for a new release; run this one by hand (Actions →
+# Release notes → Run workflow) to fill in releases published before that, or
+# to bring descriptions up to date after CHANGELOG.md was corrected.
+#
+# Safe to run again: scripts/release-notes.js replaces the block it wrote last
+# time and keeps the rest of a description. Editing a release doesn't trigger
+# release.yml, which runs on tag pushes only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to update, e.g. v1.5.0. Leave empty for every release.'
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  update:
+    name: Update release descriptions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The branch the workflow is run from: main's CHANGELOG.md, normally.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Write CHANGELOG.md sections into the release descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            tags="$TAG"
+          else
+            tags="$(gh release list --limit 200 --json tagName --jq '.[].tagName')"
+          fi
+          for tag in $tags; do
+            gh release view "$tag" --json body --jq .body > body.md
+            if node scripts/release-notes.js "$tag" --into body.md > notes.md; then
+              gh release edit "$tag" --notes-file notes.md
+              echo "Updated $tag"
+            else
+              echo "::warning::CHANGELOG.md has no section for $tag - its description was left as it is"
+            fi
+          done

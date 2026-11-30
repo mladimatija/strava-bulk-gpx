@@ -70,11 +70,19 @@ jobs:
         run: |
           sha256sum strava-bulk-gpx.zip > strava-bulk-gpx.zip.sha256
           echo "SHA256: $(cat strava-bulk-gpx.zip.sha256)"
+      - name: Write the release description
+        # This version's CHANGELOG.md section (the verify job made sure there
+        # is one), then the zip's hash. GitHub's generated "What's Changed"
+        # list is appended by the release action below.
+        run: |
+          node scripts/release-notes.js "$GITHUB_REF_NAME" > release-notes.md
+          printf '\nSHA-256 of `strava-bulk-gpx.zip`: `%s`\n' "$(cut -d' ' -f1 strava-bulk-gpx.zip.sha256)" >> release-notes.md
       - name: Create GitHub release
         # Pinned to a commit (v3.0.4): this third-party action runs with
         # write access to the repository's contents.
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
         with:
+          body_path: release-notes.md
           generate_release_notes: true
           files: |
             strava-bulk-gpx.zip
