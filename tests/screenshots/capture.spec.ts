@@ -156,21 +156,14 @@ test.describe('Chrome Web Store listing screenshots', () => {
 		});
 	});
 
-	test('4-bulk-mid-flight - downloading 3 / 5 with spinner', async ({ extensionPage }) => {
-		await extensionPage.route('**/activities/*/export_gpx', async (route) => {
-			await new Promise((r) => setTimeout(r, 1500));
-			await route.fulfill({
-				status: 200,
-				contentType: 'application/gpx+xml',
-				body: '<?xml version="1.0"?><gpx></gpx>',
-			});
-		});
+	test('4-menu - the ⋯ menu open, hiding start and end', async ({ extensionPage }) => {
+		// Folder backup, Hide start/end, GeoJSON and the zip size all live in
+		// this menu. With rows selected, "Save selected to a folder…" is enabled.
 		await extensionPage.locator('.sbgx-select-all-cb').check();
-		await extensionPage.locator('[data-role="bulk"]').click();
-		await extensionPage.locator('.sbgx-spinner:not([hidden])').waitFor({ state: 'visible' });
-		await extensionPage.waitForTimeout(100);
+		await extensionPage.locator('[data-role="more"] > summary').click();
+		await extensionPage.locator('select[data-role="trim"]').selectOption('500');
 		await extensionPage.screenshot({
-			path: path.join(storeDir, 'screenshot-4-bulk.png'),
+			path: path.join(storeDir, 'screenshot-4-menu.png'),
 			fullPage: false,
 		});
 	});
