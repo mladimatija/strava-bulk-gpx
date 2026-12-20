@@ -4,9 +4,17 @@ All notable changes will be documented here. Format loosely follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-20
+
 ### Changed
 
+- **Dependencies updated**, TypeScript aside: fflate 0.8.4, which writes the zips, and the build and test tools (Vite 8.4, Playwright 1.66, ESLint 10.17 and others). They change nothing in how the extension works.
+- **Screenshots.** The store listing shows the ⋯ menu - folder backup, Hide start/end, merge options and zip size - in place of a second download shot, and the README's are regenerated.
 - **GitHub releases describe themselves.** A release's description is now its `CHANGELOG.md` section, followed by the zip's SHA-256 and GitHub's list of merged pull requests - until now it was that list alone. A **Release notes** workflow, run by hand, writes the same into releases that already exist. 1.0.1, which had a tag but no changelog entry, got one.
+
+### Fixed
+
+- **The Names tooltip was wrong about sport folders.** It said they only apply inside zips, but since 1.5.0 **Save selected to a folder** creates them too. Corrected in all 15 languages; the new wording is machine-translated, like the rest.
 
 ## [1.6.0] - 2026-11-30
 
