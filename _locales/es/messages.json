@@ -155,7 +155,7 @@
 		"message": "Nombres:"
 	},
 	"namesTooltip": {
-		"message": "Cómo se nombran los archivos descargados. Las carpetas por deporte solo se aplican dentro de los ZIP. Fecha + título usa el ID cuando no se puede leer la fecha."
+		"message": "Cómo se nombran los archivos descargados. Las carpetas por deporte solo se aplican en los ZIP y al guardar en una carpeta. Fecha + título usa el ID cuando no se puede leer la fecha."
 	},
 	"namesId": {
 		"message": "ID de actividad"

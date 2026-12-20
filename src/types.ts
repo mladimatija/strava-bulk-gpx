@@ -96,8 +96,8 @@ export type ExportFormat = 'gpx' | 'tcx' | 'original';
  *   - 'id'    → `strava_<id>.gpx`; Original keeps Strava's suggested name
  *   - 'title' → `<id>_<title>.gpx` - the id prefix keeps names unique and
  *               sorts them in upload order
- *   - 'sport' → `<sport>/<id>_<title>.gpx` inside zips; single downloads
- *               can't create folders, so they get the 'title' name
+ *   - 'sport' → `<sport>/<id>_<title>.gpx` in zips and folder backups; single
+ *               downloads can't create folders, so they get the 'title' name
  *   - 'date'  → `<YYYY-MM-DD>_<title>.gpx`, sorting files by when they
  *               happened; the 'title' name when the date is unknown
  */

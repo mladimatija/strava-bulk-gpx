@@ -155,7 +155,7 @@
 		"message": "Nomi:"
 	},
 	"namesTooltip": {
-		"message": "Come vengono chiamati i file scaricati. Le cartelle per sport valgono solo negli ZIP. Data + titolo usa l'ID quando la data non si può leggere."
+		"message": "Come vengono chiamati i file scaricati. Le cartelle per sport valgono solo negli ZIP e quando salvi in una cartella. Data + titolo usa l'ID quando la data non si può leggere."
 	},
 	"namesId": {
 		"message": "ID attività"

@@ -56,7 +56,7 @@ The **Names** dropdown (remembered between visits) picks how files are named:
 
 - **Activity ID** (default) - `strava_<id>.gpx` / `.tcx`; for **Original**, the name Strava suggests (which carries the uploaded file's extension).
 - **ID + title** - `<id>_<title>.gpx`, e.g. `17421562394_Morning Run.gpx`. The id prefix keeps names unique and sorts files in upload order.
-- **Sport folders** - like ID + title, but inside a zip each file goes into a folder per sport (`Run/`, `Ride/`, …). Single-file downloads can't create folders, so they get the ID + title name.
+- **Sport folders** - like ID + title, but in a zip or a folder backup each file goes into a folder per sport (`Run/`, `Ride/`, …). Single-file downloads can't create folders, so they get the ID + title name.
 - **Date + title** - `<date>_<title>.gpx`, e.g. `2026-05-09_Morning Run.gpx`, so files sort by when they happened. The date comes from Strava's Date column, which shows it in your display format: day-first and month-first dates are told apart by a day above 12, by the weekday name, or by another row on the page that settles it. Where none of those can, the file gets the ID + title name instead. Same-named files in a zip get `-2`, `-3`, ….
 
 The three formats are Strava's own exports. Its activity-page menu lists Export GPX and Export Original; TCX is served the same way at `/export_tcx`, just not listed there (this extension adds it - see below):

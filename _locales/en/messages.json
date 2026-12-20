@@ -135,7 +135,7 @@
 		"description": "Label preceding the file-naming dropdown in the toolbar."
 	},
 	"namesTooltip": {
-		"message": "How downloaded files are named. Sport folders only apply inside zips. Date + title uses the ID where a date can't be read.",
+		"message": "How downloaded files are named. Sport folders only apply in zips and folder backups. Date + title uses the ID where a date can't be read.",
 		"description": "Hover tooltip on the file-naming dropdown."
 	},
 	"namesId": {
@@ -148,7 +148,7 @@
 	},
 	"namesSport": {
 		"message": "Sport folders",
-		"description": "File-naming option: like 'ID + title', but inside a zip each file goes into a folder named after its sport (Run/, Ride/, …)."
+		"description": "File-naming option: like 'ID + title', but in a zip or a folder backup each file goes into a folder named after its sport (Run/, Ride/, …)."
 	},
 	"exportCsv": {
 		"message": "Export list (CSV)",

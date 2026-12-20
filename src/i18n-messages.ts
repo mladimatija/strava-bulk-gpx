@@ -29,7 +29,7 @@ export const EN_MESSAGES = {
 	clearSelection: 'Clear selection',
 	namesLabel: 'Names:',
 	namesTooltip:
-		"How downloaded files are named. Sport folders only apply inside zips. Date + title uses the ID where a date can't be read.",
+		"How downloaded files are named. Sport folders only apply in zips and folder backups. Date + title uses the ID where a date can't be read.",
 	namesId: 'Activity ID',
 	namesTitle: 'ID + title',
 	namesSport: 'Sport folders',

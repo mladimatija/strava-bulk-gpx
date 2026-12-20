@@ -155,7 +155,7 @@
 		"message": "Namen:"
 	},
 	"namesTooltip": {
-		"message": "Wie heruntergeladene Dateien benannt werden. Sportordner gibt es nur in ZIP-Dateien. Datum + Titel nutzt die ID, wenn sich ein Datum nicht lesen lässt."
+		"message": "Wie heruntergeladene Dateien benannt werden. Sportordner gibt es nur in ZIP-Dateien und beim Speichern in einem Ordner. Datum + Titel nutzt die ID, wenn sich ein Datum nicht lesen lässt."
 	},
 	"namesId": {
 		"message": "Aktivitäts-ID"

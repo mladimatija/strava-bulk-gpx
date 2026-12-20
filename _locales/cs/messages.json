@@ -155,7 +155,7 @@
 		"message": "Názvy:"
 	},
 	"namesTooltip": {
-		"message": "Jak se pojmenují stažené soubory. Složky podle sportu platí jen uvnitř ZIP. Datum + název použije ID, pokud datum nejde přečíst."
+		"message": "Jak se pojmenují stažené soubory. Složky podle sportu platí jen v ZIP a při ukládání do složky. Datum + název použije ID, pokud datum nejde přečíst."
 	},
 	"namesId": {
 		"message": "ID aktivity"

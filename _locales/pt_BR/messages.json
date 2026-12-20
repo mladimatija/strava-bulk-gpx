@@ -155,7 +155,7 @@
 		"message": "Nomes:"
 	},
 	"namesTooltip": {
-		"message": "Como os arquivos baixados são nomeados. As pastas por esporte só valem dentro de ZIPs. Data + título usa o ID quando a data não pode ser lida."
+		"message": "Como os arquivos baixados são nomeados. As pastas por esporte só valem em ZIPs e ao salvar em uma pasta. Data + título usa o ID quando a data não pode ser lida."
 	},
 	"namesId": {
 		"message": "ID da atividade"

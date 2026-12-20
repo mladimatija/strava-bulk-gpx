@@ -155,7 +155,7 @@
 		"message": "Namen:"
 	},
 	"namesTooltip": {
-		"message": "Hoe gedownloade bestanden worden genoemd. Sportmappen gelden alleen in ZIP-bestanden. Datum + titel gebruikt de ID als de datum niet te lezen is."
+		"message": "Hoe gedownloade bestanden worden genoemd. Sportmappen gelden alleen in ZIP-bestanden en bij opslaan in een map. Datum + titel gebruikt de ID als de datum niet te lezen is."
 	},
 	"namesId": {
 		"message": "Activiteit-ID"

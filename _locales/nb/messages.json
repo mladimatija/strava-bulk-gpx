@@ -155,7 +155,7 @@
 		"message": "Navn:"
 	},
 	"namesTooltip": {
-		"message": "Hvordan nedlastede filer navngis. Sportsmapper gjelder bare i ZIP-filer. Dato + tittel bruker ID-en når datoen ikke kan leses."
+		"message": "Hvordan nedlastede filer navngis. Sportsmapper gjelder bare i ZIP-filer og når du lagrer i en mappe. Dato + tittel bruker ID-en når datoen ikke kan leses."
 	},
 	"namesId": {
 		"message": "Aktivitets-ID"
